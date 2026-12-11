@@ -44,8 +44,8 @@
       <a class="back-link" href="blog.html">← 返回博客</a>
       <div class="article-meta">2026-12-06 · 机器学习 · 视频生成 · Code2Video</div>
       <h1>我们为什么要研究 Code2Video</h1>
-      <p class="lead">之前的blog中提到过<a href="video-world-models-llm.html">视频生成模型的物理预测能力是否应归于 LLM</a>，而<a href="world-models-physics.html">前沿视频模型在受控物理评测里的真实得分</a>也并非非常理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。</p>
-      <p>而Code2Video，或者说Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给Diffusion做写实渲染，给出的是一种Factorized Generation的思路。</p>
+      <p class="lead">之前的blog中提到过<a href="video-world-models-llm.html">视频生成模型的物理预测能力是否应归于 LLM</a>，而<a href="world-models-physics.html">前沿视频模型在受控物理评测里的真实得分</a>也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。</p>
+      <p>而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给Diffusion做写实渲染，给出的是一种Factorized Generation的思路。</p>
       <h2>Flow Matching 到底在学什么</h2>
       <p>现代视频生成基座（Movie Gen、Wan、HunyuanVideo、Seedance 等）大多采用潜空间 Flow Matching（或等价的速度预测扩散目标）。给定经 3D VAE 编码后的干净视频潜变量 \(z_1 = E(x) \in \mathbb{R}^{T'\times H'\times W'\times C}\) 与标准高斯噪声 \(z_0 \sim \mathcal{N}(0, I)\)，构造线性插值路径 \(z_t = (1 - t) z_0 + t z_1\)，网络 \(v_\theta\) 最小化速度场的均方误差：</p>
       <div class="formula-block">\[\mathcal{L}_{\mathrm{FM}}(\theta) = \mathbb{E}_{t,\, z_0,\, z_1}\!\left[\left\| v_\theta(z_t, t, c) - (z_1 - z_0) \right\|_2^2\right].\]</div>
@@ -72,7 +72,7 @@
       <p><strong>Alias-Free LDM</strong>（Zhou et al., 2025）表明，标准 VAE 解码器与自注意力模块在亚像素/分数像素位移下会严重破坏移位等变性并引发混叠放大；<strong>EQ-VAE</strong>（Kouzelis et al., 2025）同样指出标准 VAE 对缩放、旋转等语义不变变换缺乏等变性，单靠在潜空间补上等变正则就能让 DiT-XL/2 收敛提速 \(7\times\)。</p>
       </li>
       <li>
-      <p><strong>重建与生成的优化悖论 + 通道耦合</strong>：<strong>VA-VAE</strong>（Yao &amp; Wang, 2025）和 <strong>REPA</strong>（Yu et al., 2024）揭示，为了压低像素重建误差而提高潜变量维度，反而会让潜空间结构变得晦涩、高度纠缠，拖慢下游扩散模型的学习；<strong>SSVAE</strong>（Liu et al., 2025）进一步指出，视频 VAE 潜空间的时空频谱分布与通道特征谱高度耦合，微小局部像素改动往往在多个通道和相邻时间块上引发非局部联动。</p>
+      <p><strong>重建与生成的优化悖论</strong>：<strong>VA-VAE</strong>（Yao &amp; Wang, 2025）和 <strong>REPA</strong>（Yu et al., 2024）揭示，为了压低像素重建误差而提高潜变量维度，反而会让潜空间结构变得晦涩、高度纠缠，拖慢下游扩散模型的学习；<strong>SSVAE</strong>（Liu et al., 2025）进一步指出，视频 VAE 潜空间的时空频谱分布与通道特征谱高度耦合，微小局部像素改动往往在多个通道和相邻时间块上引发非局部联动。</p>
       </li>
       <li>
       <p><strong>不可程序化审计</strong>：无法在一段 \(z \in \mathbb{R}^{T'\times H'\times W'\times C}\) 上写出精确的函数去检查“A 积木有没有穿进 B 积木 0.05 米”或“橙绳是否完整绕柱 360°”。即使把 \(z\) 解码成 2D 视频再交给 VLM 当裁判，<strong>VideoRSI</strong>（Chen et al., 2026）实验也证明大量 4D 几何错误（深度穿模、背面遮挡、相机漏拍）会穿透 2D VLM 裁判的视线。</p>
@@ -83,7 +83,7 @@
               <figcaption>图 1｜端到端潜空间 Flow Matching 与因子化 Code2Video 的监督闭环对比</figcaption>
             </figure>
       <h2>预训练卷出物理有多贵</h2>
-      <p>既然损失函数和潜空间都有天然偏置，工业界的解法很直接：用数据和算力硬填分布覆盖面，叠加大规模人工偏好 DPO / RLHF。但翻看近期公开的技术报告，就能看清这条路的准入门槛：</p>
+      <p>既然损失函数和潜空间都有天然偏置，工业界的解法很直接：用数据和算力硬填分布覆盖面，叠加大规模人工偏好 DPO / RLHF。但翻看一些公开的技术报告，就能看清这条路的准入门槛：</p>
       <div class="table-wrap">
               <table class="data-table">
       <thead>
@@ -110,25 +110,25 @@
       <tr>
       <td style="text-align: left;"><strong>Open-Sora 2.0</strong>（2025）</td>
       <td style="text-align: left;">11B 开源基座</td>
-      <td style="text-align: left;">训练成本约 <strong><span class="tex2jax_ignore">$</span>200,000</strong></td>
+      <td style="text-align: left;">训练成本 <strong><span class="tex2jax_ignore">$</span>200,000+</strong></td>
       <td style="text-align: left;">7,000 万低清池筛出 500 万精选高分数据</td>
       </tr>
       <tr>
       <td style="text-align: left;"><strong>HunyuanVideo 1.5</strong>（Tencent, 2025）</td>
       <td style="text-align: left;">大规模开源 DiT</td>
       <td style="text-align: left;"><strong>1,000 万小时</strong>原片 → <strong>8 亿 clip</strong></td>
-      <td style="text-align: left;">仅全量数据清洗若用 VLM（按 6 卡秒估）就需约 <strong>135 万 A800·h</strong></td>
+      <td style="text-align: left;">全量数据清洗若用 VLM 就需约 <strong>135+ 万 A800·h</strong></td>
       </tr>
       <tr>
       <td style="text-align: left;"><strong>Wan 2.1</strong>（Alibaba, 2025）</td>
       <td style="text-align: left;">1.3B / 14B DiT</td>
       <td style="text-align: left;">多阶段大规模预训练</td>
-      <td style="text-align: left;">工业级时空 VAE + 精选多任务语料</td>
+      <td style="text-align: left;">时空 VAE + 多任务语料</td>
       </tr>
       </tbody>
       </table>
             </div>
-      <p>在上一篇<a href="vlm-data-cleaning.html">洗数据笔记</a>里，光是喂饱基座的数据漏斗已经是百万卡时量级。对于学界和中小团队而言，试图通过从零重训一个懂经典力学的视频基座来攻克物理一致性，在算力与反事实数据获取上几乎没有操作空间。</p>
+      <p>在上一篇<a href="vlm-data-cleaning.html">洗数据Blog</a>里，喂饱基座的数据漏斗已经是 1M 卡时+量级。对于学界和中小团队而言，从零 Scale 一个懂经典力学的视频基座来攻克物理一致性，在算力与反事实数据获取上几乎没有操作空间。</p>
       <figure class="article-figure">
               <img src="assets/blog/why-code2video/fig2-compute-and-testtime.png" alt="离线训练/清洗门槛与推理期算力缩放的同口径对比">
               <figcaption>图 2｜离线训练/清洗门槛与推理期算力缩放的同口径对比</figcaption>
@@ -156,10 +156,10 @@
       <p>所以两种范式的成本差异在于推理期缩放曲线的形态不同（见图 2(b)）：</p>
       <ul>
       <li><strong>纯Diffusion（i.i.d. Re-rolling）</strong>：单次便宜，但缺乏定点修改。当任务包含 5 个串联物理子目标、每个子目标独立成功率为 0.5 时，\(p \approx 0.03\)，盲抽几十次依然难以保证全部命中。</li>
-      <li><strong>Code2Video</strong>：<strong>固定起步成本高</strong>，需要规划场景、写控制代码，但有Surgical Locality——第 4 秒第 3 块积木掉下，只需改对应动作窗口的几行代码，其余 7 块积木、相机轨和物理参数可以不动。</li>
+      <li><strong>Code2Video</strong>：固定起步成本高，需要规划场景、写控制代码，但有Surgical Locality——第 4 秒第 3 块积木掉下，只需改对应动作窗口的几行代码，其余积木、相机轨和物理参数可以不动。</li>
       <li><strong>成本曲线的长期趋势</strong>：扩散预训练是千万美元级的沉没成本；而 Code2Video 烧的是推理期 LLM Token。</li>
       </ul>
-      <p>因此，目前甚至不久的未来内，合理的架构不应该是“所有视频都走 Code2Video”，而是 Task-Adaptive 的 Routing：低结构约束、高美学纹理需求的镜头直接走纯扩散，只有在面对强 4D 物理/几何与多步因果约束时，才进入 Code2Video 慢思考通路。</p>
+      <p>因此，目前甚至不久的未来内，合理的架构不应该是所有视频都走 Code2Video，而是 Task-Adaptive 的 Routing：低结构约束、高美学纹理需求的镜头直接走纯扩散，只有在面对强 4D 物理/几何与多步因果约束时，才进入 Code2Video 慢思考通路。</p>
       <h2>Proxy 到视频扩散</h2>
       <p>Proxy 极其重要，但把 Proxy 做对并不等于最终视频就万无一失。真正落地跑通端到端管线时，会立刻撞上 Proxy 与冻结 Ref2VA 模型之间的瓶颈：</p>
       <ol>
@@ -223,7 +223,7 @@
       <p><strong>Alias-Free LDM</strong> (Zhou et al., 2025) shows that standard VAE decoders and self-attention blocks badly break shift equivariance under sub-pixel and fractional-pixel shifts and amplify aliasing; <strong>EQ-VAE</strong> (Kouzelis et al., 2025) likewise notes that standard VAEs lack equivariance to semantics-preserving transforms such as scaling and rotation, and that adding an equivariance regularizer on the latent alone speeds up DiT-XL/2 convergence by \(7\times\).</p>
       </li>
       <li>
-      <p><strong>The reconstruction–generation dilemma and channel coupling</strong>: <strong>VA-VAE</strong> (Yao &amp; Wang, 2025) and <strong>REPA</strong> (Yu et al., 2024) show that raising the latent dimension to lower pixel reconstruction error makes the latent space opaque and highly entangled, slowing down the downstream diffusion model; <strong>SSVAE</strong> (Liu et al., 2025) further points out that the spatio-temporal frequency distribution of a video-VAE latent is strongly coupled with its channel eigenspectrum, so a small local pixel change often triggers non-local effects across several channels and neighboring time blocks.</p>
+      <p><strong>The reconstruction–generation dilemma</strong>: <strong>VA-VAE</strong> (Yao &amp; Wang, 2025) and <strong>REPA</strong> (Yu et al., 2024) show that raising the latent dimension to lower pixel reconstruction error makes the latent space opaque and highly entangled, slowing down the downstream diffusion model; <strong>SSVAE</strong> (Liu et al., 2025) further points out that the spatio-temporal frequency distribution of a video-VAE latent is strongly coupled with its channel eigenspectrum, so a small local pixel change often triggers non-local effects across several channels and neighboring time blocks.</p>
       </li>
       <li>
       <p><strong>No programmatic audit</strong>: you cannot write an exact function over \(z \in \mathbb{R}^{T'\times H'\times W'\times C}\) to check "does block A penetrate block B by 0.05 m" or "does the orange rope fully wrap the post by 360°". Even if you decode \(z\) to 2D video and ask a VLM to judge, <strong>VideoRSI</strong> (Chen et al., 2026) shows that many 4D geometry errors (depth interpenetration, back-side occlusion, camera missing the target) slip past a 2D VLM judge.</p>
@@ -261,25 +261,25 @@
       <tr>
       <td style="text-align: left;"><strong>Open-Sora 2.0</strong> (2025)</td>
       <td style="text-align: left;">11B open-source base</td>
-      <td style="text-align: left;">About <strong><span class="tex2jax_ignore">$</span>200,000</strong> to train</td>
+      <td style="text-align: left;"><strong><span class="tex2jax_ignore">$</span>200,000+</strong> to train</td>
       <td style="text-align: left;">70M low-resolution pool filtered to 5M high-quality clips</td>
       </tr>
       <tr>
       <td style="text-align: left;"><strong>HunyuanVideo 1.5</strong> (Tencent, 2025)</td>
       <td style="text-align: left;">Large open-source DiT</td>
       <td style="text-align: left;"><strong>10M hours</strong> of raw video → <strong>800M clips</strong></td>
-      <td style="text-align: left;">Running a VLM over all of it (6 GPU-seconds each) would take about <strong>1.35M A800·h</strong></td>
+      <td style="text-align: left;">Running a VLM over all of it (6 GPU-seconds each) would take about <strong>1.35M+ A800·h</strong></td>
       </tr>
       <tr>
       <td style="text-align: left;"><strong>Wan 2.1</strong> (Alibaba, 2025)</td>
       <td style="text-align: left;">1.3B / 14B DiT</td>
       <td style="text-align: left;">Multi-stage large-scale pretraining</td>
-      <td style="text-align: left;">Industrial spatio-temporal VAE + curated multi-task corpus</td>
+      <td style="text-align: left;">Spatio-temporal VAE + multi-task corpus</td>
       </tr>
       </tbody>
       </table>
             </div>
-      <p>As the <a href="vlm-data-cleaning.html">data-cleaning post</a> showed, just feeding the data funnel for such a base model is already on the order of a million GPU-hours. For academia and small teams, retraining a video foundation model from scratch to fix physical consistency leaves almost no room to operate, in compute or in counterfactual data.</p>
+      <p>As the <a href="vlm-data-cleaning.html">data-cleaning post</a> showed, just feeding the data funnel for such a base model is already at the 1M+ GPU-hour scale. For academia and small teams, scaling a video foundation model from scratch to fix physical consistency leaves almost no room to operate, in compute or in counterfactual data.</p>
       <figure class="article-figure">
               <img src="assets/blog/why-code2video/fig2-compute-and-testtime.png" alt="Offline training and curation cost versus test-time scaling, compared per regime">
               <figcaption>Figure 2. Offline training and curation cost versus test-time scaling, compared per regime</figcaption>
@@ -307,7 +307,7 @@
       <p>So the two paradigms differ in the shape of their test-time scaling curve (see Figure 2(b)):</p>
       <ul>
       <li><strong>Pure diffusion (i.i.d. re-rolling)</strong>: cheap per attempt, but with no targeted editing. With 5 chained physical sub-goals each succeeding independently with probability 0.5, \(p \approx 0.03\), and dozens of blind re-rolls still cannot guarantee all of them land.</li>
-      <li><strong>Code2Video</strong>: <strong>high fixed startup cost</strong>, since the scene has to be planned and the control code written, but it has Surgical Locality: if the third block falls at second 4, only a few lines in that action window need to change, while the other 7 blocks, the camera track, and the physics parameters can stay untouched.</li>
+      <li><strong>Code2Video</strong>: <strong>high fixed startup cost</strong>, since the scene has to be planned and the control code written, but it has Surgical Locality: if the third block falls at second 4, only a few lines in that action window need to change, while the remaining blocks, the camera track, and the physics parameters can stay untouched.</li>
       <li><strong>Long-run trend</strong>: diffusion pretraining is a sunk cost in the tens of millions of dollars; Code2Video spends test-time LLM tokens.</li>
       </ul>
       <p>Therefore, now and in the near future, a sensible architecture is not "every video goes through Code2Video", but Task-Adaptive Routing: shots with weak structural constraints and high aesthetic texture needs go straight to pure diffusion, and only strong 4D physical/geometric and multi-step causal constraints enter the slow-thinking Code2Video path.</p>
