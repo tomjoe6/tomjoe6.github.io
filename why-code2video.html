@@ -45,13 +45,13 @@
       <div class="article-meta">2026-12-06 · 机器学习 · 视频生成 · Code2Video</div>
       <h1>我们为什么要研究 Code2Video</h1>
       <p class="lead">之前的blog中提到过<a href="video-world-models-llm.html">视频生成模型的物理预测能力是否应归于 LLM</a>，而<a href="world-models-physics.html">前沿视频模型在受控物理评测里的真实得分</a>也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。</p>
-      <p>而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给Diffusion做写实渲染，给出的是一种Factorized Generation的思路。</p>
+      <p>而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给 Diffusion 做写实渲染，给出的是一种 Factorized Generation 的思路。</p>
       <h2>Flow Matching 到底在学什么</h2>
       <p>现代视频生成基座（Movie Gen、Wan、HunyuanVideo、Seedance 等）大多采用潜空间 Flow Matching（或等价的速度预测扩散目标）。给定经 3D VAE 编码后的干净视频潜变量 \(z_1 = E(x) \in \mathbb{R}^{T'\times H'\times W'\times C}\) 与标准高斯噪声 \(z_0 \sim \mathcal{N}(0, I)\)，构造线性插值路径 \(z_t = (1 - t) z_0 + t z_1\)，网络 \(v_\theta\) 最小化速度场的均方误差：</p>
       <div class="formula-block">\[\mathcal{L}_{\mathrm{FM}}(\theta) = \mathbb{E}_{t,\, z_0,\, z_1}\!\left[\left\| v_\theta(z_t, t, c) - (z_1 - z_0) \right\|_2^2\right].\]</div>
-      <p>从公式本身能看出一个结构性偏差：\(\mathcal{L}_{\mathrm{FM}}\) 对时空网格里的每一个潜变量分量施加<strong>均等权重的 \(L_2\) 惩罚</strong>。如果把目标速度 \(u = z_1 - z_0\) 正交分解到高频纹理子空间 \(u_{\mathrm{app}}\) 和低维运动与因果子空间 \(u_{\mathrm{dyn}}\) 上：</p>
-      <div class="formula-block">\[\|v_\theta - u\|_2^2 = \underbrace{\| (v_\theta - u)_{\mathrm{app}} \|_2^2}_{\text{背景、纹理、光照、局部清晰度}} + \underbrace{\| (v_\theta - u)_{\mathrm{dyn}} \|_2^2}_{\text{重力加速度、动量守恒、非穿透、拓扑约束}}.\]</div>
-      <p>在真实视频张量中，绝大多数自由度被静态背景、表面纹理、光影细节占据；而一个严重的物理错误——比如两块刚体穿模 2 厘米、自由落体的加速度慢了一倍——在整段视频的潜空间 \(L_2\) 能量里只占极小比例。</p>
+      <p>从公式本身能看出一个结构性偏差：\(\mathcal{L}_{\mathrm{FM}}\) 对时空网格里的每一个潜变量分量施加<strong>均等权重的 \(L_2\) 惩罚</strong>。令残差 \(e_k = v_\theta(z_t, t, c)_k - (z_1 - z_0)_k\) 表示第 \(k\) 个时间切片的速度误差，将其按时间均值 \(\bar{e} = \frac{1}{T'}\sum_{k=1}^{T'} e_k\) 与帧间变化严格正交分解：</p>
+      <div class="formula-block">\[\sum_{k=1}^{T'}\|e_k\|_2^2 = \underbrace{T'\|\bar{e}\|_2^2}_{\text{静态背景与全局外观}} + \underbrace{\sum_{k=1}^{T'}\|e_k - \bar{e}\|_2^2}_{\text{帧间动态变化}}.\]</div>
+      <p>在真实视频张量中，绝大多数方差集中在静态背景、表面纹理和光影细节上；而一个严重的物理错误——比如两块刚体穿模 2 厘米、自由落体的加速度慢了一倍——只在极少数局部切片上改变 \(e_k - \bar{e}\)，在整段视频的总 \(L_2\) 能量里占比极低。更进一步，MSE 目标下的贝叶斯最优速度场是条件期望 \(v^*(z_t, t, c) = \mathbb{E}[z_1 - z_0 \mid z_t, c]\)；当文本条件 \(c\) 缺少质量、摩擦或精确 3D 深度时，模型会对多种可能的物理后继取平均，而高频纹理却被首帧与邻帧牢牢锚定。</p>
       <ul>
       <li><strong><a href="https://arxiv.org/abs/2502.02492" target="_blank" rel="noreferrer">VideoJAM</a></strong>（Chefer et al., 2025）直接指出，标准像素/潜空间重建目标会系统性地偏向外观保真度而牺牲运动动力学；他们不得不在训练期引入联合外观-运动表征预测目标，并在推理期加入 Inner-Guidance 显式把采样轨迹拉向运动一致性。</li>
       <li>
@@ -119,28 +119,22 @@
       <td style="text-align: left;"><strong>1,000 万小时</strong>原片 → <strong>8 亿 clip</strong></td>
       <td style="text-align: left;">全量数据清洗若用 VLM 就需约 <strong>135+ 万 A800·h</strong></td>
       </tr>
-      <tr>
-      <td style="text-align: left;"><strong>Wan 2.1</strong>（Alibaba, 2025）</td>
-      <td style="text-align: left;">1.3B / 14B DiT</td>
-      <td style="text-align: left;">多阶段大规模预训练</td>
-      <td style="text-align: left;">时空 VAE + 多任务语料</td>
-      </tr>
       </tbody>
       </table>
             </div>
-      <p>在上一篇<a href="vlm-data-cleaning.html">洗数据Blog</a>里，喂饱基座的数据漏斗已经是 1M 卡时+量级。对于学界和中小团队而言，从零 Scale 一个懂经典力学的视频基座来攻克物理一致性，在算力与反事实数据获取上几乎没有操作空间。</p>
+      <p>在上一篇<a href="vlm-data-cleaning.html">洗数据笔记</a>里，喂饱基座的数据漏斗已经是 1M 卡时+量级。对于学界和中小团队而言，从零 Scale 一个懂经典力学的视频基座来攻克物理一致性，在算力与反事实数据获取上几乎没有操作空间。</p>
       <figure class="article-figure">
               <img src="assets/blog/why-code2video/fig2-compute-and-testtime.png" alt="离线训练/清洗门槛与推理期算力缩放的同口径对比">
               <figcaption>图 2｜离线训练/清洗门槛与推理期算力缩放的同口径对比</figcaption>
             </figure>
       <p>这就引出一个问题：在不重训百亿视频基座的前提下，能不能把物理因果与几何外包给一个算力几乎为零、且数学上精确的工具，而让冻结的视频扩散模型只干它最擅长的事？</p>
       <h2>Code / Proxy 为什么有用</h2>
-      <p>把 LLM、可执行 3D 代码（Three.js / Blender）和Ref2VA Models串起来，就是以近期的 <strong>Code Video Model</strong>（Microsoft Research, 2026）、<strong>Coda-DaVinci</strong>（Ji et al., 2026）和 <strong>VideoRSI</strong>（Chen et al., 2026）为代表的 Code2Video 范式。</p>
+      <p>把 LLM、可执行 3D 代码（Three.js / Blender）和 Ref2V 模型串起来，就是以近期的 <strong>Code Video Model</strong>（Microsoft Research, 2026）、<strong>Coda-DaVinci</strong>（Ji et al., 2026）和 <strong>VideoRSI</strong>（Chen et al., 2026）为代表的 Code2Video 范式。</p>
       <p>我们知道，任意场景理论上都能用代码/Proxy拟合出来，但这理论上成立，工程上不成立。现实世界里有大量高感知熵、低符号结构的现象：人物表情、织物褶皱、飞溅水花、光影焦散。硬用 Three.js / Blender 写代码去拟合这些细节，成本难以估量。</p>
-      <p>因此 Code2Video 真正的价值是在有限算力下反驳了用代码替代一切，进行信息论意义上的分工：</p>
-      <div class="formula-block">\[p(x \mid c) \;\approx\; \underbrace{p_{\mathrm{render}}\!\left(x \mid \mathcal{R}\bigl(\mathcal{E}(\mathcal{P})\bigr),\, c_{\mathrm{app}}\right)}_{\text{冻结 Ref2VA：承载高熵像素材质与光影}} \;\cdot\; \underbrace{p_{\mathrm{agent}}(\mathcal{P} \mid c_{\mathrm{dyn}})}_{\text{LLM + 物理引擎：承载低熵 4D 物理因果}}\]</div>
-      <p>其中 \(\mathcal{P}\) 是 LLM 生成的可执行 3D 程序，\(\mathcal{E}(\mathcal{P}) = \{S(t)\}_{t=0}^{T}\) 是物理引擎步进出的显式 4D 状态轨迹（位置、姿态、网格、接触力、速度、有向距离场），\(\mathcal{R}(\cdot)\) 将其渲染为 3D Proxy 视频。</p>
-      <p>在这个分工下 Code / Proxy 有两项End2End扩散目前难以替代的优势：</p>
+      <p>因此 Code2Video 真正的价值是在有限算力下反驳了用代码替代一切，引入离散程序隐变量 \(\mathcal{P}\) 做信息论意义上的因子化分工：</p>
+      <div class="formula-block">\[p(x \mid c) = \sum_{\mathcal{P}} \underbrace{p_{\mathrm{render}}\!\left(x \mid \mathcal{R}\bigl(\mathcal{E}(\mathcal{P})\bigr),\, c_{\mathrm{app}}\right)}_{\text{冻结 Ref2V：承载高熵像素材质与光影}} \;\cdot\; \underbrace{p_{\mathrm{agent}}(\mathcal{P} \mid c_{\mathrm{dyn}})}_{\text{LLM + 物理引擎：承载低熵 4D 物理因果}}.\]</div>
+      <p>其中 \(\mathcal{P}\) 是 LLM 生成的可执行 3D 程序，\(\mathcal{E}(\mathcal{P}) = \{S(t)\}_{t=0}^{T}\) 是物理引擎步进出的显式 4D 状态轨迹（位置、姿态、网格、接触力、速度、有向距离场），\(\mathcal{R}(\cdot)\) 将其渲染为 3D Proxy 视频。推理期的多轮验证与修补，本质上是在离散隐空间 \(\mathcal{P}\) 上做带硬约束 \(\mathcal{V}(\mathcal{E}(\mathcal{P})) = 1\) 的拒绝采样或迭代 MAP 推理——这件事在连续耦合的 VAE 潜空间 \(z\) 上几乎无法实现。</p>
+      <p>在这个分工下 Code / Proxy 有两项 End-to-End 扩散目前难以替代的优势：</p>
       <h3>1. 离散符号接口 + 精确 4D 监督</h3>
       <p>和高度耦合的 VAE 潜变量 \(z\) 相反，可执行代码给出的是一套<strong>显式、离散、可局部查询的 4D 状态</strong> \(S(t)\)。只要程序跑一遍，我们就可以对任意物理不变量写出零幻觉、零 Token 成本的程序化校验器 \(\mathcal{V}(S)\)：</p>
       <ul>
@@ -148,27 +142,32 @@
       <li>柔体弧长守恒与自碰撞：\(\left|\frac{L(t) - L(0)}{L(0)}\right| \le \delta\)、最小自间距 \(\ge d_{\mathrm{tube}}\)；</li>
       <li>拓扑与守恒量：绳索绕柱累积角度 \(\Delta\theta \ge 2\pi\)、联通器各容器液面体积守恒。</li>
       </ul>
-      <p>一旦出错，校验器返回的不是approximate text，而是带帧号、ID、侵入深度的精确诊断（例如 <code>f=120: blue4 penetrates blue5 by 0.18m</code>）。<strong>VideoRSI</strong> 正是靠这种可执行 4D 状态校验替代 2D VLM 裁判，用 RFT 把 27B 开源代码导演模型迭代到了接近闭源旗舰的水平。</p>
+      <p>一旦出错，校验器返回的不是模糊文本，而是带帧号、ID、侵入深度的精确诊断（例如 <code>f=120: blue4 penetrates blue5 by 0.18m</code>）。<strong>VideoRSI</strong> 正是靠这种可执行 4D 状态校验替代 2D VLM 裁判，用 RFT 把 27B 开源代码导演模型迭代到了接近闭源旗舰的水平。</p>
       <p>正好接上了在<a href="video-world-models-llm.html">一篇关于 LLM 与世界模型的笔记</a>：<strong>纯语言规划无法直接承担连续物理预测，自然语言里没有连续坐标、接触方程和环境反馈；但当 LLM 退一步去写可执行代码、调用物理引擎并接收精确的状态报错时，语言模型的高层分解能力才真正接通了连续物理世界。</strong></p>
       <h3>2. 成本</h3>
       <p>而关于 X、xhs 等社区上「代码错了就改，不用让 Diffusion 重新抽卡浪费 token」的论断，其实目前的 C2V 还有较大的成本问题。</p>
-      <p>一次单视角的复杂物理场景 Agent 迭代往往消耗几 M 到几十 M Token、几十分钟。<strong>Coda-DaVinci</strong> 测过把后端从轻量 Three.js 换成更复杂的 Blender，虽然复杂几何精度更高，但单次迭代的 Agent Token 开销和耗时几乎翻倍。如果只是生成一段「海浪拍打沙滩」的氛围镜头，纯Diffusion一块钱抽一次卡就够了。</p>
+      <p>一次单视角的复杂物理场景 Agent 迭代往往消耗几 M 到几十 M Token、几十分钟。<strong>Coda-DaVinci</strong> 测过把后端从轻量 Three.js 换成更复杂的 Blender，虽然复杂几何精度更高，但单次迭代的 Agent Token 开销和耗时几乎翻倍。如果只是生成一段「海浪拍打沙滩」的氛围镜头，纯 Diffusion 不到一美元抽一次卡就够了。</p>
       <p>所以两种范式的成本差异在于推理期缩放曲线的形态不同（见图 2(b)）：</p>
       <ul>
-      <li><strong>纯Diffusion（i.i.d. Re-rolling）</strong>：单次便宜，但缺乏定点修改。当任务包含 5 个串联物理子目标、每个子目标独立成功率为 0.5 时，\(p \approx 0.03\)，盲抽几十次依然难以保证全部命中。</li>
-      <li><strong>Code2Video</strong>：固定起步成本高，需要规划场景、写控制代码，但有Surgical Locality——第 4 秒第 3 块积木掉下，只需改对应动作窗口的几行代码，其余积木、相机轨和物理参数可以不动。</li>
+      <li><strong>纯 Diffusion（i.i.d. Re-rolling）</strong>：单次便宜，但缺乏定点修改。当任务包含 5 个串联物理子目标、每个子目标独立成功率为 0.5 时，\(p \approx 0.03\)，盲抽几十次依然难以保证全部命中。</li>
+      <li><strong>Code2Video</strong>：固定起步成本高，需要规划场景、写控制代码，但有 Surgical Locality——第 4 秒第 3 块积木掉下，只需改对应动作窗口的几行代码，其余积木、相机轨和物理参数可以不动。</li>
       <li><strong>成本曲线的长期趋势</strong>：扩散预训练是千万美元级的沉没成本；而 Code2Video 烧的是推理期 LLM Token。</li>
       </ul>
       <p>因此，目前甚至不久的未来内，合理的架构不应该是所有视频都走 Code2Video，而是 Task-Adaptive 的 Routing：低结构约束、高美学纹理需求的镜头直接走纯扩散，只有在面对强 4D 物理/几何与多步因果约束时，才进入 Code2Video 慢思考通路。</p>
       <h2>Proxy 到视频扩散</h2>
-      <p>Proxy 极其重要，但把 Proxy 做对并不等于最终视频就万无一失。真正落地跑通端到端管线时，会立刻撞上 Proxy 与冻结 Ref2VA 模型之间的瓶颈：</p>
+      <p>Proxy 极其重要，但把 Proxy 做对并不等于最终视频就万无一失。真正落地跑通端到端管线时，会立刻撞上 Proxy 与冻结 Ref2V 模型之间的瓶颈：</p>
       <ol>
-      <li><strong>Uncanny Proxy Paradox</strong>：直觉上想把 3D 白模做精致（加光照、高光水体、带皮肤噪点的手臂），Final反而越做越假。原因是当 Proxy 在视觉上在半写实 CG区间时，蒸馏的 Ref2V 在首帧未覆盖的区域会直接走注意力捷径，把 Proxy 的质感抄进Final。<strong>Code Video Model</strong> 通过只在去噪早期注入 Proxy 条件来缓解；冻结的 Ref2V 上，则需要 Proxy 维持一定的草图状态。</li>
+      <li><strong>Uncanny Proxy Paradox</strong>：直觉上想把 3D 白模做精致（加光照、高光水体、带皮肤噪点的手臂），成片反而越做越假。原因是当 Proxy 在视觉上落进半写实 CG 区间时，蒸馏的 Ref2V 在首帧未覆盖的区域会直接走注意力捷径，把 Proxy 的质感抄进成片。<strong>Code Video Model</strong> 通过只在去噪早期注入 Proxy 条件来缓解；冻结的 Ref2V 上，则需要 Proxy 维持一定的草图状态。</li>
       <li><strong>下游 VAE 上限</strong>：比如在 H3 中，Proxy 最终仍要经过下游 Ref2V 的 \(8\times\) 空间 VAE 编码。在 <code>576p</code> 分辨率、8 步蒸馏条件下，如果两同色物体严丝合缝叠放，每块在潜空间里只占不到 2 行 latent。即便 Proxy 侧错开同色实例明度，全局 Cross-Attention 仍会把紧贴的同色 token 耦合成一块。</li>
       </ol>
+      <figure class="article-figure">
+              <img src="assets/blog/why-code2video/fig3-proxy-interface.png" alt="Proxy 到 Ref2V 的两类接口边界：过度逼真代理悖论与 8× VAE 同色粘连">
+              <figcaption>图 3｜Proxy 到 Ref2V 的两类接口边界：过度逼真代理悖论与 8× VAE 同色粘连</figcaption>
+            </figure>
       <h2>结语</h2>
       <p>回到最初的问题：我们为什么需要 Code2Video？</p>
-      <p>不是已经断言 End2End 视频模型永远学不会物理，而是因为在当前 Flow Matching 目标函数天然偏重外观、 VAE 潜空间非等变且难以监督的现实约束下，Code2Video 是少有的能把精确物理因果与高质量渲染解耦开来的工程研究。让 LLM 退回到最擅长的符号规划与编程角色，把高频纹理交回给视频扩散模型，低熵结构靠代码闭环、高熵外观靠扩散渲染的混合范式，很可能会在一段时间内成为通往可控物理世界模型最具性价比的桥梁。</p>
+      <p>诚然，这条路线也有自己的硬骨头：在 I2V 任务里，仅凭单张 2D 首帧还原精确的 3D 尺度与相机内参（逆向图形学）本身就是难题；而从 The Bitter Lesson 的视角看，如果未来端到端模型靠更大规模的仿真交互数据或隐空间动力学目标（如 JEPA 类方法）补齐了物理短板，推理期的手工代码脚手架未必是终局。即便如此，Code2Video 仍有两层长期价值——短期是低算力下把精确物理因果与高质量渲染解耦开来的工程接口，中长期则是零幻觉的 4D 校验器与反事实合成数据引擎，能反过来为端到端基座提供它自己难以采样的物理数据。</p>
+      <p>在当前 Flow Matching 目标函数天然偏重外观、VAE 潜空间非等变且难以监督的现实约束下，让 LLM 退回到最擅长的符号规划与编程角色，把高频纹理交回给视频扩散模型，低熵结构靠代码闭环、高熵外观靠扩散渲染的混合范式，很可能会在一段时间内成为通往可控物理世界模型最具性价比的桥梁。</p>
       <h2>参考资料</h2>
       <ul class="paper-list">
       <li><a href="https://arxiv.org/abs/2502.02492" target="_blank" rel="noreferrer">Chefer et al., <em>VideoJAM: Joint Appearance-Motion Representations for Enhanced Motion Generation in Video Models</em>, 2025</a></li>
@@ -200,9 +199,9 @@
       <h2>What Flow Matching Actually Learns</h2>
       <p>Most current video foundation models (Movie Gen, Wan, HunyuanVideo, Seedance, etc.) use latent Flow Matching, or an equivalent velocity-prediction diffusion objective. Given the clean video latent \(z_1 = E(x) \in \mathbb{R}^{T'\times H'\times W'\times C}\) from a 3D VAE and standard Gaussian noise \(z_0 \sim \mathcal{N}(0, I)\), build the linear path \(z_t = (1 - t) z_0 + t z_1\); the network \(v_\theta\) minimizes the mean squared error of the velocity field:</p>
       <div class="formula-block">\[\mathcal{L}_{\mathrm{FM}}(\theta) = \mathbb{E}_{t,\, z_0,\, z_1}\!\left[\left\| v_\theta(z_t, t, c) - (z_1 - z_0) \right\|_2^2\right].\]</div>
-      <p>The formula already shows a structural bias: \(\mathcal{L}_{\mathrm{FM}}\) applies an <strong>equally weighted \(L_2\) penalty</strong> to every latent component of the spatio-temporal grid. Decompose the target velocity \(u = z_1 - z_0\) orthogonally into a high-frequency texture subspace \(u_{\mathrm{app}}\) and a low-dimensional motion-and-causality subspace \(u_{\mathrm{dyn}}\):</p>
-      <div class="formula-block">\[\|v_\theta - u\|_2^2 = \underbrace{\| (v_\theta - u)_{\mathrm{app}} \|_2^2}_{\text{background, texture, lighting, local sharpness}} + \underbrace{\| (v_\theta - u)_{\mathrm{dyn}} \|_2^2}_{\text{gravity, momentum conservation, non-penetration, topology}}.\]</div>
-      <p>In a real video tensor, most degrees of freedom are taken up by static background, surface texture, and lighting detail. A severe physical error, such as two rigid blocks interpenetrating by 2 cm or free-fall acceleration being half of what it should be, accounts for only a tiny share of the latent \(L_2\) energy of the whole clip.</p>
+      <p>The formula already shows a structural bias: \(\mathcal{L}_{\mathrm{FM}}\) applies an <strong>equally weighted \(L_2\) penalty</strong> to every latent component of the spatio-temporal grid. Let \(e_k = v_\theta(z_t, t, c)_k - (z_1 - z_0)_k\) denote the velocity residual on temporal slice \(k\), and decompose it orthogonally into its temporal mean \(\bar{e} = \frac{1}{T'}\sum_{k=1}^{T'} e_k\) and inter-frame variation:</p>
+      <div class="formula-block">\[\sum_{k=1}^{T'}\|e_k\|_2^2 = \underbrace{T'\|\bar{e}\|_2^2}_{\text{static background and global appearance}} + \underbrace{\sum_{k=1}^{T'}\|e_k - \bar{e}\|_2^2}_{\text{inter-frame temporal dynamics}}.\]</div>
+      <p>In a real video tensor, most variance is concentrated in static background, surface texture, and lighting detail. A severe physical error—such as two rigid blocks interpenetrating by 2 cm or free-fall acceleration being half of what it should be—perturbs \(e_k - \bar{e}\) only on a tiny fraction of local slices and contributes very little to the clip-wide \(L_2\) energy. Worse still, the Bayes-optimal velocity field under MSE is the conditional expectation \(v^*(z_t, t, c) = \mathbb{E}[z_1 - z_0 \mid z_t, c]\): when \(c\) omits continuous physical parameters such as mass, friction, or exact 3D depth, the model averages over plausible physical continuations while high-frequency appearance remains tightly anchored by the first and neighboring frames.</p>
       <ul>
       <li><strong><a href="https://arxiv.org/abs/2502.02492" target="_blank" rel="noreferrer">VideoJAM</a></strong> (Chefer et al., 2025) points out directly that standard pixel/latent reconstruction objectives systematically favor appearance fidelity at the expense of motion dynamics; they had to add a joint appearance-motion prediction objective during training and Inner-Guidance at inference to steer sampling toward motion coherence.</li>
       <li>
@@ -270,12 +269,6 @@
       <td style="text-align: left;"><strong>10M hours</strong> of raw video → <strong>800M clips</strong></td>
       <td style="text-align: left;">Running a VLM over all of it (6 GPU-seconds each) would take about <strong>1.35M+ A800·h</strong></td>
       </tr>
-      <tr>
-      <td style="text-align: left;"><strong>Wan 2.1</strong> (Alibaba, 2025)</td>
-      <td style="text-align: left;">1.3B / 14B DiT</td>
-      <td style="text-align: left;">Multi-stage large-scale pretraining</td>
-      <td style="text-align: left;">Spatio-temporal VAE + multi-task corpus</td>
-      </tr>
       </tbody>
       </table>
             </div>
@@ -288,9 +281,9 @@
       <h2>Why Code / Proxy Helps</h2>
       <p>Chaining an LLM, executable 3D code (Three.js / Blender), and a Ref2V model gives the Code2Video paradigm, represented by recent work such as <strong>Code Video Model</strong> (Microsoft Research, 2026), <strong>Coda-DaVinci</strong> (Ji et al., 2026), and <strong>VideoRSI</strong> (Chen et al., 2026).</p>
       <p>In theory, any scene can be fitted with code or a proxy, but that holds in theory and not in engineering. The real world is full of high-perceptual-entropy, low-symbolic-structure phenomena: facial expressions, cloth folds, splashing water, caustics. Fitting these details with Three.js / Blender code costs more than can be estimated.</p>
-      <p>So the real value of Code2Video, under limited compute, is not to replace everything with code, but a division of labor in the information-theoretic sense:</p>
-      <div class="formula-block">\[p(x \mid c) \;\approx\; \underbrace{p_{\mathrm{render}}\!\left(x \mid \mathcal{R}\bigl(\mathcal{E}(\mathcal{P})\bigr),\, c_{\mathrm{app}}\right)}_{\text{frozen Ref2VA: high-entropy pixel material and lighting}} \;\cdot\; \underbrace{p_{\mathrm{agent}}(\mathcal{P} \mid c_{\mathrm{dyn}})}_{\text{LLM + physics engine: 4D causality}}\]</div>
-      <p>Here \(\mathcal{P}\) is the executable 3D program written by the LLM, \(\mathcal{E}(\mathcal{P}) = \{S(t)\}_{t=0}^{T}\) is the explicit 4D state trajectory stepped out by the physics engine (positions, poses, meshes, contact forces, velocities, signed distance fields), and \(\mathcal{R}(\cdot)\) renders it into a 3D proxy video.</p>
+      <p>So the real value of Code2Video, under limited compute, is not to replace everything with code, but to introduce a discrete program latent \(\mathcal{P}\) for a factorized division of labor:</p>
+      <div class="formula-block">\[p(x \mid c) = \sum_{\mathcal{P}} \underbrace{p_{\mathrm{render}}\!\left(x \mid \mathcal{R}\bigl(\mathcal{E}(\mathcal{P})\bigr),\, c_{\mathrm{app}}\right)}_{\text{frozen Ref2V: high-entropy material &amp; lighting}} \;\cdot\; \underbrace{p_{\mathrm{agent}}(\mathcal{P} \mid c_{\mathrm{dyn}})}_{\text{LLM + physics engine: 4D causality}}.\]</div>
+      <p>Here \(\mathcal{P}\) is the executable 3D program written by the LLM, \(\mathcal{E}(\mathcal{P}) = \{S(t)\}_{t=0}^{T}\) is the explicit 4D state trajectory stepped out by the physics engine (positions, poses, meshes, contact forces, velocities, signed distance fields), and \(\mathcal{R}(\cdot)\) renders it into a 3D proxy video. Multi-round test-time verification and patching is effectively rejection sampling or iterative MAP inference over the discrete latent \(\mathcal{P}\) subject to the hard constraint \(\mathcal{V}(\mathcal{E}(\mathcal{P})) = 1\)—something nearly impossible in the entangled continuous VAE latent \(z\).</p>
       <p>Under this split, Code / Proxy has two advantages that end-to-end diffusion cannot easily replace:</p>
       <h3>1. A discrete symbolic interface and exact 4D supervision</h3>
       <p>Unlike the heavily entangled VAE latent \(z\), executable code gives an <strong>explicit, discrete, locally queryable 4D state</strong> \(S(t)\). After one run of the program, we can write hallucination-free, zero-token programmatic checkers \(\mathcal{V}(S)\) for any physical invariant:</p>
@@ -299,7 +292,7 @@
       <li>Soft-body length conservation and self-collision: \(\left|\frac{L(t) - L(0)}{L(0)}\right| \le \delta\), minimum self-clearance \(\ge d_{\mathrm{tube}}\);</li>
       <li>Topology and conserved quantities: cumulative wrap angle of the rope around the post \(\Delta\theta \ge 2\pi\), volume conservation across connected vessels.</li>
       </ul>
-      <p>When something is wrong, the checker returns not approximate text but an exact diagnosis with frame number, object ID, and penetration depth (e.g. <code>f=120: blue4 penetrates blue5 by 0.18m</code>). <strong>VideoRSI</strong> uses exactly this executable 4D state check in place of a 2D VLM judge, and with RFT brings a 27B open-source code director close to closed-source flagships.</p>
+      <p>When something is wrong, the checker returns not vague text but an exact diagnosis with frame number, object ID, and penetration depth (e.g. <code>f=120: blue4 penetrates blue5 by 0.18m</code>). <strong>VideoRSI</strong> uses exactly this executable 4D state check in place of a 2D VLM judge, and with RFT brings a 27B open-source code director close to closed-source flagships.</p>
       <p>This connects back to <a href="video-world-models-llm.html">an earlier note on LLMs and world models</a>: <strong>pure language planning cannot carry continuous physical prediction, because natural language has no continuous coordinates, contact equations, or environment feedback; but once the LLM steps back to write executable code, call a physics engine, and receive exact state errors, its high-level decomposition ability finally connects to the continuous physical world.</strong></p>
       <h3>2. Cost</h3>
       <p>The claim on X, Xiaohongshu and similar communities that "if the code is wrong, just fix it, no need to burn tokens re-rolling the diffusion model" ignores that C2V still has a sizable cost problem.</p>
@@ -317,9 +310,14 @@
       <li><strong>Uncanny Proxy Paradox</strong>: it is tempting to polish the 3D proxy (add lighting, glossy water, arms with skin noise), yet the final video looks worse. When the proxy sits in the semi-realistic CG range, the distilled Ref2V takes an attention shortcut in regions the first frame does not cover, and copies the proxy's look into the final video. <strong>Code Video Model</strong> mitigates this by injecting the proxy condition only in the early denoising steps; with a frozen Ref2V, the proxy has to stay in a sketch-like state.</li>
       <li><strong>Downstream VAE limit</strong>: in H3, for example, the proxy still goes through the downstream Ref2V's \(8\times\) spatial VAE. At <code>576p</code> and 8-step distillation, if two same-color objects sit flush against each other, each occupies fewer than 2 latent rows. Even if the proxy staggers the lightness of same-color instances, global cross-attention still couples adjacent same-color tokens into a single block.</li>
       </ol>
+      <figure class="article-figure">
+              <img src="assets/blog/why-code2video/fig3-proxy-interface.png" alt="Two interface boundaries between 3D proxy and frozen Ref2V: the Uncanny Proxy Paradox and the 8x VAE same-color fusion limit">
+              <figcaption>Figure 3. Two interface boundaries between 3D proxy and frozen Ref2V: the Uncanny Proxy Paradox and the 8x VAE same-color fusion limit</figcaption>
+            </figure>
       <h2>Conclusion</h2>
       <p>Back to the original question: why do we need Code2Video?</p>
-      <p>It is not that end-to-end video models are asserted to never learn physics. Under the current reality, where the Flow Matching objective naturally favors appearance and the VAE latent is non-equivariant and hard to supervise, Code2Video is one of the few engineering efforts that decouples exact physical causality from high-quality rendering. Let the LLM step back into symbolic planning and programming, which it does best, and hand high-frequency texture back to the video diffusion model: low-entropy structure through code-driven closed loops, high-entropy appearance through diffusion rendering. This hybrid paradigm may well be the most cost-effective bridge to controllable physical world models for a while.</p>
+      <p>This path has its own hard problems: in I2V, recovering accurate 3D scale and camera intrinsics from a single 2D first frame (inverse graphics) is nontrivial; and from the perspective of The Bitter Lesson, if future end-to-end models close the physics gap via massive simulator interaction data or latent-dynamics objectives (such as JEPA-style training), inference-time code scaffolding may not be the final form. Even then, Code2Video holds two lasting roles: in the near term, a practical low-compute interface decoupling exact 4D causality from photorealistic rendering; in the medium to long term, a hallucination-free 4D verifier and counterfactual synthetic data engine that feeds physical trajectories back into end-to-end foundation models.</p>
+      <p>Under the current reality—where the Flow Matching objective favors appearance and the VAE latent is non-equivariant and hard to supervise—letting the LLM step back into symbolic planning and programming while handing high-frequency texture back to the video diffusion model may well be the most cost-effective bridge to controllable physical world models for a while.</p>
       <h2>References</h2>
       <ul class="paper-list">
       <li><a href="https://arxiv.org/abs/2502.02492" target="_blank" rel="noreferrer">Chefer et al., <em>VideoJAM: Joint Appearance-Motion Representations for Enhanced Motion Generation in Video Models</em>, 2025</a></li>

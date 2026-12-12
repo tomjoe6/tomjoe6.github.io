@@ -4,7 +4,7 @@
 
 之前的blog中提到过[视频生成模型的物理预测能力是否应归于 LLM](video-world-models-llm.html)，而[前沿视频模型在受控物理评测里的真实得分](world-models-physics.html)也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。
 
-而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给Diffusion做写实渲染，给出的是一种Factorized Generation的思路。
+而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给 Diffusion 做写实渲染，给出的是一种 Factorized Generation 的思路。
 
 ## Flow Matching 到底在学什么
 
@@ -14,13 +14,13 @@ $$
 \mathcal{L}_{\mathrm{FM}}(\theta) = \mathbb{E}_{t,\, z_0,\, z_1}\!\left[\left\| v_\theta(z_t, t, c) - (z_1 - z_0) \right\|_2^2\right].
 $$
 
-从公式本身能看出一个结构性偏差：$\mathcal{L}_{\mathrm{FM}}$ 对时空网格里的每一个潜变量分量施加**均等权重的 $L_2$ 惩罚**。如果把目标速度 $u = z_1 - z_0$ 正交分解到高频纹理子空间 $u_{\mathrm{app}}$ 和低维运动与因果子空间 $u_{\mathrm{dyn}}$ 上：
+从公式本身能看出一个结构性偏差：$\mathcal{L}_{\mathrm{FM}}$ 对时空网格里的每一个潜变量分量施加**均等权重的 $L_2$ 惩罚**。令残差 $e_k = v_\theta(z_t, t, c)_k - (z_1 - z_0)_k$ 表示第 $k$ 个时间切片的速度误差，将其按时间均值 $\bar{e} = \frac{1}{T'}\sum_{k=1}^{T'} e_k$ 与帧间变化严格正交分解：
 
 $$
-\|v_\theta - u\|_2^2 = \underbrace{\| (v_\theta - u)_{\mathrm{app}} \|_2^2}_{\text{背景、纹理、光照、局部清晰度}} + \underbrace{\| (v_\theta - u)_{\mathrm{dyn}} \|_2^2}_{\text{重力加速度、动量守恒、非穿透、拓扑约束}}.
+\sum_{k=1}^{T'}\|e_k\|_2^2 = \underbrace{T'\|\bar{e}\|_2^2}_{\text{静态背景与全局外观}} + \underbrace{\sum_{k=1}^{T'}\|e_k - \bar{e}\|_2^2}_{\text{帧间动态变化}}.
 $$
 
-在真实视频张量中，绝大多数自由度被静态背景、表面纹理、光影细节占据；而一个严重的物理错误——比如两块刚体穿模 2 厘米、自由落体的加速度慢了一倍——在整段视频的潜空间 $L_2$ 能量里只占极小比例。
+在真实视频张量中，绝大多数方差集中在静态背景、表面纹理和光影细节上；而一个严重的物理错误——比如两块刚体穿模 2 厘米、自由落体的加速度慢了一倍——只在极少数局部切片上改变 $e_k - \bar{e}$，在整段视频的总 $L_2$ 能量里占比极低。更进一步，MSE 目标下的贝叶斯最优速度场是条件期望 $v^*(z_t, t, c) = \mathbb{E}[z_1 - z_0 \mid z_t, c]$；当文本条件 $c$ 缺少质量、摩擦或精确 3D 深度时，模型会对多种可能的物理后继取平均，而高频纹理却被首帧与邻帧牢牢锚定。
 
 
 - **[VideoJAM](https://arxiv.org/abs/2502.02492)**（Chefer et al., 2025）直接指出，标准像素/潜空间重建目标会系统性地偏向外观保真度而牺牲运动动力学；他们不得不在训练期引入联合外观-运动表征预测目标，并在推理期加入 Inner-Guidance 显式把采样轨迹拉向运动一致性。
@@ -62,9 +62,8 @@ $$
 | **Seaweed-7B**（ByteDance, 2025） | 7B DiT | **665,000 H100 GPU·h** | 高性价比从零训练，折算云算力约 \$1.3M– \$2.0M |
 | **Open-Sora 2.0**（2025） | 11B 开源基座 | 训练成本 **\$200,000+** | 7,000 万低清池筛出 500 万精选高分数据 |
 | **HunyuanVideo 1.5**（Tencent, 2025） | 大规模开源 DiT | **1,000 万小时**原片 → **8 亿 clip** | 全量数据清洗若用 VLM 就需约 **135+ 万 A800·h** |
-| **Wan 2.1**（Alibaba, 2025） | 1.3B / 14B DiT | 多阶段大规模预训练 | 时空 VAE + 多任务语料 |
 
-在上一篇[洗数据Blog](vlm-data-cleaning.html)里，喂饱基座的数据漏斗已经是 1M 卡时+量级。对于学界和中小团队而言，从零 Scale 一个懂经典力学的视频基座来攻克物理一致性，在算力与反事实数据获取上几乎没有操作空间。
+在上一篇[洗数据笔记](vlm-data-cleaning.html)里，喂饱基座的数据漏斗已经是 1M 卡时+量级。对于学界和中小团队而言，从零 Scale 一个懂经典力学的视频基座来攻克物理一致性，在算力与反事实数据获取上几乎没有操作空间。
 
 ![离线训练/清洗门槛与推理期算力缩放的同口径对比](assets/blog/why-code2video/fig2-compute-and-testtime.png)
 
@@ -72,19 +71,19 @@ $$
 
 ## Code / Proxy 为什么有用
 
-把 LLM、可执行 3D 代码（Three.js / Blender）和Ref2VA Models串起来，就是以近期的 **Code Video Model**（Microsoft Research, 2026）、**Coda-DaVinci**（Ji et al., 2026）和 **VideoRSI**（Chen et al., 2026）为代表的 Code2Video 范式。
+把 LLM、可执行 3D 代码（Three.js / Blender）和 Ref2V 模型串起来，就是以近期的 **Code Video Model**（Microsoft Research, 2026）、**Coda-DaVinci**（Ji et al., 2026）和 **VideoRSI**（Chen et al., 2026）为代表的 Code2Video 范式。
 
 我们知道，任意场景理论上都能用代码/Proxy拟合出来，但这理论上成立，工程上不成立。现实世界里有大量高感知熵、低符号结构的现象：人物表情、织物褶皱、飞溅水花、光影焦散。硬用 Three.js / Blender 写代码去拟合这些细节，成本难以估量。
 
-因此 Code2Video 真正的价值是在有限算力下反驳了用代码替代一切，进行信息论意义上的分工：
+因此 Code2Video 真正的价值是在有限算力下反驳了用代码替代一切，引入离散程序隐变量 $\mathcal{P}$ 做信息论意义上的因子化分工：
 
 $$
-p(x \mid c) \;\approx\; \underbrace{p_{\mathrm{render}}\!\left(x \mid \mathcal{R}\bigl(\mathcal{E}(\mathcal{P})\bigr),\, c_{\mathrm{app}}\right)}_{\text{冻结 Ref2VA：承载高熵像素材质与光影}} \;\cdot\; \underbrace{p_{\mathrm{agent}}(\mathcal{P} \mid c_{\mathrm{dyn}})}_{\text{LLM + 物理引擎：承载低熵 4D 物理因果}}
+p(x \mid c) = \sum_{\mathcal{P}} \underbrace{p_{\mathrm{render}}\!\left(x \mid \mathcal{R}\bigl(\mathcal{E}(\mathcal{P})\bigr),\, c_{\mathrm{app}}\right)}_{\text{冻结 Ref2V：承载高熵像素材质与光影}} \;\cdot\; \underbrace{p_{\mathrm{agent}}(\mathcal{P} \mid c_{\mathrm{dyn}})}_{\text{LLM + 物理引擎：承载低熵 4D 物理因果}}.
 $$
 
-其中 $\mathcal{P}$ 是 LLM 生成的可执行 3D 程序，$\mathcal{E}(\mathcal{P}) = \{S(t)\}_{t=0}^{T}$ 是物理引擎步进出的显式 4D 状态轨迹（位置、姿态、网格、接触力、速度、有向距离场），$\mathcal{R}(\cdot)$ 将其渲染为 3D Proxy 视频。
+其中 $\mathcal{P}$ 是 LLM 生成的可执行 3D 程序，$\mathcal{E}(\mathcal{P}) = \{S(t)\}_{t=0}^{T}$ 是物理引擎步进出的显式 4D 状态轨迹（位置、姿态、网格、接触力、速度、有向距离场），$\mathcal{R}(\cdot)$ 将其渲染为 3D Proxy 视频。推理期的多轮验证与修补，本质上是在离散隐空间 $\mathcal{P}$ 上做带硬约束 $\mathcal{V}(\mathcal{E}(\mathcal{P})) = 1$ 的拒绝采样或迭代 MAP 推理——这件事在连续耦合的 VAE 潜空间 $z$ 上几乎无法实现。
 
-在这个分工下 Code / Proxy 有两项End2End扩散目前难以替代的优势：
+在这个分工下 Code / Proxy 有两项 End-to-End 扩散目前难以替代的优势：
 
 ### 1. 离散符号接口 + 精确 4D 监督
 
@@ -94,7 +93,7 @@ $$
 - 柔体弧长守恒与自碰撞：$\left|\frac{L(t) - L(0)}{L(0)}\right| \le \delta$、最小自间距 $\ge d_{\mathrm{tube}}$；
 - 拓扑与守恒量：绳索绕柱累积角度 $\Delta\theta \ge 2\pi$、联通器各容器液面体积守恒。
 
-一旦出错，校验器返回的不是approximate text，而是带帧号、ID、侵入深度的精确诊断（例如 `f=120: blue4 penetrates blue5 by 0.18m`）。**VideoRSI** 正是靠这种可执行 4D 状态校验替代 2D VLM 裁判，用 RFT 把 27B 开源代码导演模型迭代到了接近闭源旗舰的水平。
+一旦出错，校验器返回的不是模糊文本，而是带帧号、ID、侵入深度的精确诊断（例如 `f=120: blue4 penetrates blue5 by 0.18m`）。**VideoRSI** 正是靠这种可执行 4D 状态校验替代 2D VLM 裁判，用 RFT 把 27B 开源代码导演模型迭代到了接近闭源旗舰的水平。
 
 正好接上了在[一篇关于 LLM 与世界模型的笔记](video-world-models-llm.html)：**纯语言规划无法直接承担连续物理预测，自然语言里没有连续坐标、接触方程和环境反馈；但当 LLM 退一步去写可执行代码、调用物理引擎并接收精确的状态报错时，语言模型的高层分解能力才真正接通了连续物理世界。**
 
@@ -102,28 +101,32 @@ $$
 
 而关于 X、xhs 等社区上「代码错了就改，不用让 Diffusion 重新抽卡浪费 token」的论断，其实目前的 C2V 还有较大的成本问题。
 
-一次单视角的复杂物理场景 Agent 迭代往往消耗几 M 到几十 M Token、几十分钟。**Coda-DaVinci** 测过把后端从轻量 Three.js 换成更复杂的 Blender，虽然复杂几何精度更高，但单次迭代的 Agent Token 开销和耗时几乎翻倍。如果只是生成一段「海浪拍打沙滩」的氛围镜头，纯Diffusion一块钱抽一次卡就够了。
+一次单视角的复杂物理场景 Agent 迭代往往消耗几 M 到几十 M Token、几十分钟。**Coda-DaVinci** 测过把后端从轻量 Three.js 换成更复杂的 Blender，虽然复杂几何精度更高，但单次迭代的 Agent Token 开销和耗时几乎翻倍。如果只是生成一段「海浪拍打沙滩」的氛围镜头，纯 Diffusion 不到一美元抽一次卡就够了。
 
 所以两种范式的成本差异在于推理期缩放曲线的形态不同（见图 2(b)）：
 
-- **纯Diffusion（i.i.d. Re-rolling）**：单次便宜，但缺乏定点修改。当任务包含 5 个串联物理子目标、每个子目标独立成功率为 0.5 时，$p \approx 0.03$，盲抽几十次依然难以保证全部命中。
-- **Code2Video**：固定起步成本高，需要规划场景、写控制代码，但有Surgical Locality——第 4 秒第 3 块积木掉下，只需改对应动作窗口的几行代码，其余积木、相机轨和物理参数可以不动。
+- **纯 Diffusion（i.i.d. Re-rolling）**：单次便宜，但缺乏定点修改。当任务包含 5 个串联物理子目标、每个子目标独立成功率为 0.5 时，$p \approx 0.03$，盲抽几十次依然难以保证全部命中。
+- **Code2Video**：固定起步成本高，需要规划场景、写控制代码，但有 Surgical Locality——第 4 秒第 3 块积木掉下，只需改对应动作窗口的几行代码，其余积木、相机轨和物理参数可以不动。
 - **成本曲线的长期趋势**：扩散预训练是千万美元级的沉没成本；而 Code2Video 烧的是推理期 LLM Token。
 
 因此，目前甚至不久的未来内，合理的架构不应该是所有视频都走 Code2Video，而是 Task-Adaptive 的 Routing：低结构约束、高美学纹理需求的镜头直接走纯扩散，只有在面对强 4D 物理/几何与多步因果约束时，才进入 Code2Video 慢思考通路。
 
 ## Proxy 到视频扩散
 
-Proxy 极其重要，但把 Proxy 做对并不等于最终视频就万无一失。真正落地跑通端到端管线时，会立刻撞上 Proxy 与冻结 Ref2VA 模型之间的瓶颈：
+Proxy 极其重要，但把 Proxy 做对并不等于最终视频就万无一失。真正落地跑通端到端管线时，会立刻撞上 Proxy 与冻结 Ref2V 模型之间的瓶颈：
 
-1. **Uncanny Proxy Paradox**：直觉上想把 3D 白模做精致（加光照、高光水体、带皮肤噪点的手臂），Final反而越做越假。原因是当 Proxy 在视觉上在半写实 CG区间时，蒸馏的 Ref2V 在首帧未覆盖的区域会直接走注意力捷径，把 Proxy 的质感抄进Final。**Code Video Model** 通过只在去噪早期注入 Proxy 条件来缓解；冻结的 Ref2V 上，则需要 Proxy 维持一定的草图状态。
+1. **Uncanny Proxy Paradox**：直觉上想把 3D 白模做精致（加光照、高光水体、带皮肤噪点的手臂），成片反而越做越假。原因是当 Proxy 在视觉上落进半写实 CG 区间时，蒸馏的 Ref2V 在首帧未覆盖的区域会直接走注意力捷径，把 Proxy 的质感抄进成片。**Code Video Model** 通过只在去噪早期注入 Proxy 条件来缓解；冻结的 Ref2V 上，则需要 Proxy 维持一定的草图状态。
 2. **下游 VAE 上限**：比如在 H3 中，Proxy 最终仍要经过下游 Ref2V 的 $8\times$ 空间 VAE 编码。在 `576p` 分辨率、8 步蒸馏条件下，如果两同色物体严丝合缝叠放，每块在潜空间里只占不到 2 行 latent。即便 Proxy 侧错开同色实例明度，全局 Cross-Attention 仍会把紧贴的同色 token 耦合成一块。
+
+![Proxy 到 Ref2V 的两类接口边界：过度逼真代理悖论与 8× VAE 同色粘连](assets/blog/why-code2video/fig3-proxy-interface.png)
 
 ## 结语
 
 回到最初的问题：我们为什么需要 Code2Video？
 
-不是已经断言 End2End 视频模型永远学不会物理，而是因为在当前 Flow Matching 目标函数天然偏重外观、 VAE 潜空间非等变且难以监督的现实约束下，Code2Video 是少有的能把精确物理因果与高质量渲染解耦开来的工程研究。让 LLM 退回到最擅长的符号规划与编程角色，把高频纹理交回给视频扩散模型，低熵结构靠代码闭环、高熵外观靠扩散渲染的混合范式，很可能会在一段时间内成为通往可控物理世界模型最具性价比的桥梁。
+诚然，这条路线也有自己的硬骨头：在 I2V 任务里，仅凭单张 2D 首帧还原精确的 3D 尺度与相机内参（逆向图形学）本身就是难题；而从 The Bitter Lesson 的视角看，如果未来端到端模型靠更大规模的仿真交互数据或隐空间动力学目标（如 JEPA 类方法）补齐了物理短板，推理期的手工代码脚手架未必是终局。即便如此，Code2Video 仍有两层长期价值——短期是低算力下把精确物理因果与高质量渲染解耦开来的工程接口，中长期则是零幻觉的 4D 校验器与反事实合成数据引擎，能反过来为端到端基座提供它自己难以采样的物理数据。
+
+在当前 Flow Matching 目标函数天然偏重外观、VAE 潜空间非等变且难以监督的现实约束下，让 LLM 退回到最擅长的符号规划与编程角色，把高频纹理交回给视频扩散模型，低熵结构靠代码闭环、高熵外观靠扩散渲染的混合范式，很可能会在一段时间内成为通往可控物理世界模型最具性价比的桥梁。
 
 ## 参考资料
 
