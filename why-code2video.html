@@ -44,7 +44,7 @@
       <a class="back-link" href="blog.html">← 返回博客</a>
       <div class="article-meta">2026-12-06 · 机器学习 · 视频生成 · Code2Video</div>
       <h1>我们为什么要研究 Code2Video</h1>
-      <p class="lead">之前的blog中提到过<a href="video-world-models-llm.html">视频生成模型的物理预测能力是否应归于 LLM</a>，而<a href="world-models-physics.html">前沿视频模型在受控物理评测里的真实得分</a>也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。</p>
+      <p class="lead">之前的blog中提到过<a href="video-world-models-llm.html">视频生成的推理能力是不是应该交给 LLM 来做</a>，而<a href="world-models-physics.html">前沿视频模型在受控物理评测里的真实得分</a>也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。</p>
       <p>而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给 Diffusion 做写实渲染，给出的是一种 Factorized Generation 的思路。</p>
       <h2>Flow Matching 到底在学什么</h2>
       <p>现代视频生成基座（Movie Gen、Wan、HunyuanVideo、Seedance 等）大多采用潜空间 Flow Matching（或等价的速度预测扩散目标）。给定经 3D VAE 编码后的干净视频潜变量 \(z_1 = E(x) \in \mathbb{R}^{T'\times H'\times W'\times C}\) 与标准高斯噪声 \(z_0 \sim \mathcal{N}(0, I)\)，构造线性插值路径 \(z_t = (1 - t) z_0 + t z_1\)，网络 \(v_\theta\) 最小化速度场的均方误差：</p>
@@ -160,10 +160,6 @@
       <li><strong>Uncanny Proxy Paradox</strong>：直觉上想把 3D 白模做精致（加光照、高光水体、带皮肤噪点的手臂），成片反而越做越假。原因是当 Proxy 在视觉上落进半写实 CG 区间时，蒸馏的 Ref2V 在首帧未覆盖的区域会直接走注意力捷径，把 Proxy 的质感抄进成片。<strong>Code Video Model</strong> 通过只在去噪早期注入 Proxy 条件来缓解；冻结的 Ref2V 上，则需要 Proxy 维持一定的草图状态。</li>
       <li><strong>下游 VAE 上限</strong>：比如在 H3 中，Proxy 最终仍要经过下游 Ref2V 的 \(8\times\) 空间 VAE 编码。在 <code>576p</code> 分辨率、8 步蒸馏条件下，如果两同色物体严丝合缝叠放，每块在潜空间里只占不到 2 行 latent。即便 Proxy 侧错开同色实例明度，全局 Cross-Attention 仍会把紧贴的同色 token 耦合成一块。</li>
       </ol>
-      <figure class="article-figure">
-              <img src="assets/blog/why-code2video/fig3-proxy-interface.png" alt="Proxy 到 Ref2V 的两类接口边界：过度逼真代理悖论与 8× VAE 同色粘连">
-              <figcaption>图 3｜Proxy 到 Ref2V 的两类接口边界：过度逼真代理悖论与 8× VAE 同色粘连</figcaption>
-            </figure>
       <h2>结语</h2>
       <p>回到最初的问题：我们为什么需要 Code2Video？</p>
       <p>诚然，这条路线也有自己的硬骨头：在 I2V 任务里，仅凭单张 2D 首帧还原精确的 3D 尺度与相机内参（逆向图形学）本身就是难题；而从 The Bitter Lesson 的视角看，如果未来端到端模型靠更大规模的仿真交互数据或隐空间动力学目标（如 JEPA 类方法）补齐了物理短板，推理期的手工代码脚手架未必是终局。即便如此，Code2Video 仍有两层长期价值——短期是低算力下把精确物理因果与高质量渲染解耦开来的工程接口，中长期则是零幻觉的 4D 校验器与反事实合成数据引擎，能反过来为端到端基座提供它自己难以采样的物理数据。</p>
@@ -194,7 +190,7 @@
       <a class="back-link" href="blog.html">← Back to blog</a>
       <div class="article-meta">2026-12-06 · Machine Learning · Video Generation · Code2Video</div>
       <h1>Why Study Code2Video</h1>
-      <p class="lead">An earlier post asked whether <a href="video-world-models-llm.html">the physical prediction ability of video generation models should be attributed to LLMs</a>, and the <a href="world-models-physics.html">measured physics scores of frontier video models</a> turned out to be far from ideal (Seedance 2.5 scores 57.76/100 overall; on free fall, every video passes the temporal-consistency check, yet the physics score is only 26.61).</p>
+      <p class="lead">An earlier post asked whether <a href="video-world-models-llm.html">video generation should delegate reasoning to LLMs</a>, and the <a href="world-models-physics.html">measured physics scores of frontier video models</a> turned out to be far from ideal (Seedance 2.5 scores 57.76/100 overall; on free fall, every video passes the temporal-consistency check, yet the physics score is only 26.61).</p>
       <p>Code2Video, or Proxy2Video, has an LLM write executable code that produces a structured proxy, then hands it to a diffusion model for photorealistic rendering. It is a Factorized Generation approach.</p>
       <h2>What Flow Matching Actually Learns</h2>
       <p>Most current video foundation models (Movie Gen, Wan, HunyuanVideo, Seedance, etc.) use latent Flow Matching, or an equivalent velocity-prediction diffusion objective. Given the clean video latent \(z_1 = E(x) \in \mathbb{R}^{T'\times H'\times W'\times C}\) from a 3D VAE and standard Gaussian noise \(z_0 \sim \mathcal{N}(0, I)\), build the linear path \(z_t = (1 - t) z_0 + t z_1\); the network \(v_\theta\) minimizes the mean squared error of the velocity field:</p>
@@ -310,10 +306,6 @@
       <li><strong>Uncanny Proxy Paradox</strong>: it is tempting to polish the 3D proxy (add lighting, glossy water, arms with skin noise), yet the final video looks worse. When the proxy sits in the semi-realistic CG range, the distilled Ref2V takes an attention shortcut in regions the first frame does not cover, and copies the proxy's look into the final video. <strong>Code Video Model</strong> mitigates this by injecting the proxy condition only in the early denoising steps; with a frozen Ref2V, the proxy has to stay in a sketch-like state.</li>
       <li><strong>Downstream VAE limit</strong>: in H3, for example, the proxy still goes through the downstream Ref2V's \(8\times\) spatial VAE. At <code>576p</code> and 8-step distillation, if two same-color objects sit flush against each other, each occupies fewer than 2 latent rows. Even if the proxy staggers the lightness of same-color instances, global cross-attention still couples adjacent same-color tokens into a single block.</li>
       </ol>
-      <figure class="article-figure">
-              <img src="assets/blog/why-code2video/fig3-proxy-interface.png" alt="Two interface boundaries between 3D proxy and frozen Ref2V: the Uncanny Proxy Paradox and the 8x VAE same-color fusion limit">
-              <figcaption>Figure 3. Two interface boundaries between 3D proxy and frozen Ref2V: the Uncanny Proxy Paradox and the 8x VAE same-color fusion limit</figcaption>
-            </figure>
       <h2>Conclusion</h2>
       <p>Back to the original question: why do we need Code2Video?</p>
       <p>This path has its own hard problems: in I2V, recovering accurate 3D scale and camera intrinsics from a single 2D first frame (inverse graphics) is nontrivial; and from the perspective of The Bitter Lesson, if future end-to-end models close the physics gap via massive simulator interaction data or latent-dynamics objectives (such as JEPA-style training), inference-time code scaffolding may not be the final form. Even then, Code2Video holds two lasting roles: in the near term, a practical low-compute interface decoupling exact 4D causality from photorealistic rendering; in the medium to long term, a hallucination-free 4D verifier and counterfactual synthetic data engine that feeds physical trajectories back into end-to-end foundation models.</p>

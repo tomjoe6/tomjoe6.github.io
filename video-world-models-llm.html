@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A technical note on whether video understanding, physical reasoning, and planning in multimodal systems can be attributed entirely to large language models.">
+  <meta name="description" content="A technical note on whether video understanding, physical reasoning, and planning in video generation should be delegated to large language models.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <title>当视频生成开始预测动作后果 · 崔君同</title>
+  <title>视频生成的推理能力，应该交给 LLM 来做吗？ · 崔君同</title>
   <script>
     window.MathJax = {
       tex: { inlineMath: [["\\(", "\\)"], ["$", "$"]], displayMath: [["\\[", "\\]"]] },
@@ -39,10 +39,10 @@
     <article class="article" data-lang-content="zh" hidden>
       <a class="back-link" href="blog.html">← 返回博客</a>
       <div class="article-meta">2026-08-08 · 机器学习 · 世界模型</div>
-      <h1>当视频生成开始预测动作后果：多模态能力还能全部归因于 LLM 吗？</h1>
-      <p class="lead">过去两年，潜在动作模型、动作条件预测器和模型预测控制连续出现在视频生成研究中。研究目标也由条件视频合成扩展到干预后的状态预测：系统不仅要生成下一帧，还要估计某个动作会改变哪些状态。能力归因因此变得具体——如果最终解码器是 LLM，时空表征、物理预测和可执行规划是否也都来自 LLM？</p>
+      <h1>视频生成的推理能力，应该交给 LLM 来做吗？</h1>
+      <p class="lead">过去两年，潜在动作模型、动作条件预测器和模型预测控制连续出现在视频生成研究中。研究目标也由条件视频合成扩展到干预后的状态预测：系统不仅要生成下一帧，还要估计某个动作会改变哪些状态。架构分工因此变得具体——视频生成里的时空表征、物理推理与可执行规划，是不是应该交给 LLM 来做？</p>
 
-      <p>现有证据不支持全部归因于 LLM。视频理解、物理推理和规划都包含多个层次，其中一部分可以从语言预训练中迁移，另一部分依赖视频、动作和环境反馈。统一架构并不意味着能力具有单一来源。</p>
+      <p>现有证据不支持全交给 LLM。视频理解、物理推理和规划都包含多个层次，其中一部分可以从语言预训练中迁移，另一部分依赖视频、动作和环境反馈。统一架构并不意味着能力具有单一来源。</p>
       <p>视频理解首先包含物体识别、动作命名和事件描述。这些任务与语言概念高度相关，LLM 提供的语义知识具有明显作用。但视频理解还包括目标跟踪、运动方向、遮挡关系、状态变化和动作预期，这些信息主要来自视频的时序结构。</p>
       <p>自回归视频模型通常学习条件视频分布：</p>
       <div class="formula-block">\[p_\theta(x_{1:T}\mid c)=\prod_{t=1}^{T}p_\theta(x_t\mid x_{1:t-1},c),\]</div>
@@ -67,9 +67,9 @@
       <div class="formula-block">\[p(y\mid x,q)=p_{\mathrm{LLM}}\!\left(y\mid V_\phi(x),q\right),\]</div>
       <p>其中 \(V_\phi(x)\) 是视觉编码结果，\(q\) 是文本问题，\(y\) 是输出。最终结果由语言模型解码，与视觉相关的信息仍来自视觉编码器及其训练数据。仅根据输出模块的位置判断能力来源，会遗漏输入表征的作用。PaLM-E 的联合训练结果也显示，语言、视觉和机器人数据之间存在正迁移。</p>
       <p>现有视频生成评测进一步说明，语言知识无法直接保证物理一致性。VideoPhy 测试了固体、流体及其交互场景。在该研究覆盖的模型中，最高结果仅在 39.6% 的样本上同时满足文本条件和物理规律。VideoPhy-2 增加了更复杂的动作，困难子集中的最高联合结果为 22%，质量守恒和动量守恒也是常见问题。这些结果对应特定模型和评测时间，但足以说明语言对齐、视觉质量和物理一致性需要分别测量。</p>
-      <p class="note">更准确的能力归因是：视频理解中的语义部分可以大量受益于 LLM，时空表征依赖视频训练；物理常识可以来自 LLM，场景动力学和动作后果依赖视频与交互数据；高层规划可以由 LLM 完成，可执行规划还依赖动作条件世界模型、控制算法和真实反馈。</p>
+      <p class="note">更合理的分工是：视频理解中的语义部分可以大量受益于 LLM，时空表征依赖视频训练；物理常识可以来自 LLM，场景动力学和动作后果依赖视频与交互数据；高层规划可以由 LLM 完成，可执行规划还依赖动作条件世界模型、控制算法和真实反馈。</p>
       <p>未来系统可能使用统一的 Transformer 参数处理文本、图像、视频、音频和动作。参数统一不会消除信息来源的差异。视频学习仍需处理长期状态、多种可能未来和误差累积；三维视觉仍需处理几何、遮挡和跟踪；机器人学与控制理论仍需处理动作、反馈和稳定性；因果推断仍需区分观察相关性与干预结果。</p>
-      <p>多模态系统的统一可以发生在参数层面，也可以发生在输入输出形式上。物理能力的形成仍然要求连续观测、动作和环境反馈。LLM 能够组织这些信息，但无法单独提供训练语料中缺失的物理状态与干预结果。视频理解、物理推理和规划均有一部分来自 LLM，没有全部来自 LLM。</p>
+      <p>多模态系统的统一可以发生在参数层面，也可以发生在输入输出形式上。物理能力的形成仍然要求连续观测、动作和环境反馈。LLM 能够组织这些信息，但无法单独提供训练语料中缺失的物理状态与干预结果。视频理解、物理推理和规划各有一部分适合交给 LLM，但不能全交给 LLM。</p>
 
       <p class="references-title">参考资料</p>
       <ul class="paper-list">
@@ -84,10 +84,10 @@
     <article class="article" data-lang-content="en">
       <a class="back-link" href="blog.html">← Back to Blog</a>
       <div class="article-meta">2026-08-08 · Machine Learning · World Models</div>
-      <h1>When Video Generation Predicts Action Consequences, Can Multimodal Capability Still Be Attributed Entirely to LLMs?</h1>
-      <p class="lead">Over the past two years, latent-action models, action-conditioned predictors, and model-predictive control have repeatedly appeared in video-generation research. The objective has expanded from conditional video synthesis to predicting post-intervention states: a system must generate the next frame and estimate which states an action will change. This makes capability attribution concrete. If the final decoder is an LLM, do temporal representation, physical prediction, and executable planning also come entirely from that LLM?</p>
+      <h1>Should Video Generation Delegate Reasoning to LLMs?</h1>
+      <p class="lead">Over the past two years, latent-action models, action-conditioned predictors, and model-predictive control have repeatedly appeared in video-generation research. The objective has expanded from conditional video synthesis to predicting post-intervention states: a system must generate the next frame and estimate which states an action will change. This makes the architectural division of labor concrete: should temporal representation, physical reasoning, and executable planning in video generation be delegated to LLMs?</p>
 
-      <p>Current evidence does not support complete attribution to the LLM. Video understanding, physical reasoning, and planning each contain several levels. Language pretraining transfers to some of them, while video, action, and environmental feedback provide additional information. A unified architecture does not imply a single capability source.</p>
+      <p>Current evidence does not support delegating all of them to the LLM. Video understanding, physical reasoning, and planning each contain several levels. Language pretraining transfers to some of them, while video, action, and environmental feedback provide additional information. A unified architecture does not imply a single capability source.</p>
       <p>Video understanding includes object recognition, action naming, and event description, where linguistic concepts contribute substantially. It also includes tracking, motion direction, occlusion, state change, and action anticipation, which depend on temporal structure in video.</p>
       <p>An autoregressive video model typically learns a conditional video distribution:</p>
       <div class="formula-block">\[p_\theta(x_{1:T}\mid c)=\prod_{t=1}^{T}p_\theta(x_t\mid x_{1:t-1},c).\]</div>
@@ -112,9 +112,9 @@
       <div class="formula-block">\[p(y\mid x,q)=p_{\mathrm{LLM}}\!\left(y\mid V_\phi(x),q\right).\]</div>
       <p>Here \(V_\phi(x)\) is the visual representation, \(q\) is a textual query, and \(y\) is the output. The language model decodes the final result, while visually specific information still comes from the visual encoder and its training data. Capability attribution based only on the output module omits the contribution of input representations. PaLM-E likewise reports positive transfer across language, vision, and robot data under joint training.</p>
       <p>Video-generation benchmarks further show that language knowledge does not ensure physical consistency. In VideoPhy, the best tested model jointly satisfied its caption and physical constraints on 39.6% of examples. On the hard subset of VideoPhy-2, the highest joint result was 22%, with mass and momentum conservation among the frequent violations. These figures apply to particular models and evaluation periods, but they show why language alignment, visual quality, and physical consistency require separate measurement.</p>
-      <p class="note">A more precise attribution is available: semantic aspects of video understanding benefit substantially from LLMs, while temporal representation depends on video training; verbal physical knowledge can come from LLMs, while scene dynamics and action consequences depend on video and interaction data; high-level planning can be produced by an LLM, while executable planning additionally requires an action-conditioned world model, control, and real feedback.</p>
+      <p class="note">A cleaner division of labor is available: semantic aspects of video understanding benefit substantially from LLMs, while temporal representation depends on video training; verbal physical knowledge can come from LLMs, while scene dynamics and action consequences depend on video and interaction data; high-level planning can be produced by an LLM, while executable planning additionally requires an action-conditioned world model, control, and real feedback.</p>
       <p>Future systems may use a single Transformer parameterization for text, images, video, audio, and action. Parameter unification does not remove differences among information sources. Video learning still faces long-horizon state, multiple possible futures, and accumulated error. Three-dimensional vision still faces geometry, occlusion, and tracking. Robotics and control still face action, feedback, and stability. Causal inference still separates observational association from intervention.</p>
-      <p>Multimodal systems can be unified at the parameter level and at their input-output interface. Physical capability still requires continuous observations, actions, and environmental feedback. LLMs can organize this information, but cannot independently provide physical states and intervention outcomes absent from their training data. Video understanding, physical reasoning, and planning each draw partly from LLMs; none is fully attributable to LLMs alone.</p>
+      <p>Multimodal systems can be unified at the parameter level and at their input-output interface. Physical capability still requires continuous observations, actions, and environmental feedback. LLMs can organize this information, but cannot independently provide physical states and intervention outcomes absent from their training data. Video understanding, physical reasoning, and planning each have a slice suited to LLMs, but none can be handed over to LLMs alone.</p>
 
       <p class="references-title">References</p>
       <ul class="paper-list">
@@ -130,8 +130,8 @@
   <footer class="site-shell footer"><span data-i18n="footerNote"></span></footer>
   <script>
     const translations = {
-      zh: { title:"当视频生成开始预测动作后果 · 崔君同", brand:"崔君同", navHome:"主页", navBlog:"博客", navPhotography:"摄影", footerNote:"© 2026 崔君同。本站托管于 GitHub Pages。" },
-      en: { title:"When Video Generation Predicts Action Consequences · Juntong Cui", brand:"Juntong Cui", navHome:"Home", navBlog:"Blog", navPhotography:"Photography", footerNote:"© 2026 Juntong Cui. Hosted on GitHub Pages." }
+      zh: { title:"视频生成的推理能力，应该交给 LLM 来做吗？ · 崔君同", brand:"崔君同", navHome:"主页", navBlog:"博客", navPhotography:"摄影", footerNote:"© 2026 崔君同。本站托管于 GitHub Pages。" },
+      en: { title:"Should Video Generation Delegate Reasoning to LLMs? · Juntong Cui", brand:"Juntong Cui", navHome:"Home", navBlog:"Blog", navPhotography:"Photography", footerNote:"© 2026 Juntong Cui. Hosted on GitHub Pages." }
     };
     const savedLang = localStorage.getItem("site-language");
     const initialLang = savedLang || "en";

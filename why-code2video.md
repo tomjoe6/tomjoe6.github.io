@@ -2,7 +2,7 @@
 
 2026-12-06 · 机器学习 · 视频生成 · Code2Video
 
-之前的blog中提到过[视频生成模型的物理预测能力是否应归于 LLM](video-world-models-llm.html)，而[前沿视频模型在受控物理评测里的真实得分](world-models-physics.html)也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。
+之前的blog中提到过[视频生成的推理能力是不是应该交给 LLM 来做](video-world-models-llm.html)，而[前沿视频模型在受控物理评测里的真实得分](world-models-physics.html)也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。
 
 而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给 Diffusion 做写实渲染，给出的是一种 Factorized Generation 的思路。
 
@@ -117,8 +117,6 @@ Proxy 极其重要，但把 Proxy 做对并不等于最终视频就万无一失�
 
 1. **Uncanny Proxy Paradox**：直觉上想把 3D 白模做精致（加光照、高光水体、带皮肤噪点的手臂），成片反而越做越假。原因是当 Proxy 在视觉上落进半写实 CG 区间时，蒸馏的 Ref2V 在首帧未覆盖的区域会直接走注意力捷径，把 Proxy 的质感抄进成片。**Code Video Model** 通过只在去噪早期注入 Proxy 条件来缓解；冻结的 Ref2V 上，则需要 Proxy 维持一定的草图状态。
 2. **下游 VAE 上限**：比如在 H3 中，Proxy 最终仍要经过下游 Ref2V 的 $8\times$ 空间 VAE 编码。在 `576p` 分辨率、8 步蒸馏条件下，如果两同色物体严丝合缝叠放，每块在潜空间里只占不到 2 行 latent。即便 Proxy 侧错开同色实例明度，全局 Cross-Attention 仍会把紧贴的同色 token 耦合成一块。
-
-![Proxy 到 Ref2V 的两类接口边界：过度逼真代理悖论与 8× VAE 同色粘连](assets/blog/why-code2video/fig3-proxy-interface.png)
 
 ## 结语
 
