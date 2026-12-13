@@ -47,7 +47,7 @@
       <h1>我们为什么要研究 Code2Video</h1>
       <p>写完这篇 blog 的时候，GPT 发了 6.3 Astra，打开微信推的是中文区三大顶刊的眩晕瘫坐。Astra 已经能够用 Blender 精细渲染出流浪地球行星发动机、星球大战舰队等规模极大的场景，且兼顾到每个细节的精确运动。但是细看特别是非刚体的材质结构，还是有很大的提升空间（当然不排除可能下一代基模就完善了）。按目前表现来看，Code2Video 这一范式无疑是最能发挥 LLM 和 Diffusion 优点的。</p>
       <hr class="intro-divider">
-      <p class="lead">之前的blog中提到过<a href="video-world-models-llm.html">视频生成的推理能力是不是应该交给 LLM 来做</a>，而<a href="world-models-physics.html">前沿视频模型在受控物理评测里的真实得分</a>也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。</p>
+      <p>之前的blog中提到过<a href="video-world-models-llm.html">视频生成的推理能力是不是应该交给 LLM 来做</a>，而<a href="world-models-physics.html">前沿视频模型在受控物理评测里的真实得分</a>也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。</p>
       <p>而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给 Diffusion 做写实渲染，给出的是一种 Factorized Generation 的思路。</p>
       <h2>Flow Matching 到底在学什么</h2>
       <p>现代视频生成基座（Movie Gen、Wan、HunyuanVideo、Seedance 等）大多采用潜空间 Flow Matching（或等价的速度预测扩散目标）。给定经 3D VAE 编码后的干净视频潜变量 \(z_1 = E(x) \in \mathbb{R}^{T'\times H'\times W'\times C}\) 与标准高斯噪声 \(z_0 \sim \mathcal{N}(0, I)\)，构造线性插值路径 \(z_t = (1 - t) z_0 + t z_1\)，网络 \(v_\theta\) 最小化速度场的均方误差：</p>
@@ -195,7 +195,7 @@
       <h1>Why Study Code2Video</h1>
       <p>Just as I finished writing this post, GPT-6.3 Astra dropped, and my WeChat feed was immediately flooded with breathless, sensationalist headlines from Chinese AI tech media. Astra can already drive Blender to render massive scenes—like <em>The Wandering Earth</em> planetary engines or <em>Star Wars</em> fleets—with precise motion down to fine details. Look closely, though, especially at non-rigid materials and textures, and there is still plenty of room to improve (though the next base model might close some of that gap). Based on what we see today, Code2Video is clearly the paradigm that best plays to the strengths of both LLMs and diffusion models.</p>
       <hr class="intro-divider">
-      <p class="lead">An earlier post asked whether <a href="video-world-models-llm.html">video generation should delegate reasoning to LLMs</a>, and the <a href="world-models-physics.html">measured physics scores of frontier video models</a> turned out to be far from ideal (Seedance 2.5 scores 57.76/100 overall; on free fall, every video passes the temporal-consistency check, yet the physics score is only 26.61).</p>
+      <p>An earlier post asked whether <a href="video-world-models-llm.html">video generation should delegate reasoning to LLMs</a>, and the <a href="world-models-physics.html">measured physics scores of frontier video models</a> turned out to be far from ideal (Seedance 2.5 scores 57.76/100 overall; on free fall, every video passes the temporal-consistency check, yet the physics score is only 26.61).</p>
       <p>Code2Video, or Proxy2Video, has an LLM write executable code that produces a structured proxy, then hands it to a diffusion model for photorealistic rendering. It is a Factorized Generation approach.</p>
       <h2>What Flow Matching Actually Learns</h2>
       <p>Most current video foundation models (Movie Gen, Wan, HunyuanVideo, Seedance, etc.) use latent Flow Matching, or an equivalent velocity-prediction diffusion objective. Given the clean video latent \(z_1 = E(x) \in \mathbb{R}^{T'\times H'\times W'\times C}\) from a 3D VAE and standard Gaussian noise \(z_0 \sim \mathcal{N}(0, I)\), build the linear path \(z_t = (1 - t) z_0 + t z_1\); the network \(v_\theta\) minimizes the mean squared error of the velocity field:</p>
