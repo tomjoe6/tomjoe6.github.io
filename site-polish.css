@@ -638,9 +638,23 @@ body {
 }
 
 .post-source,
-.back-link,
-.paper-list a {
+.back-link {
   color: #171717;
+}
+
+.article p a,
+.article li a,
+.article figcaption a {
+  color: #c2571a;
+  text-decoration-color: rgba(194, 87, 26, .38);
+  text-underline-offset: 4px;
+}
+
+.article p a:hover,
+.article li a:hover,
+.article figcaption a:hover {
+  color: #9a3e0d;
+  text-decoration-color: #9a3e0d;
 }
 
 .formula-block {
