@@ -2,6 +2,10 @@
 
 2026-12-06 · 机器学习 · 视频生成 · Code2Video
 
+写完这篇 blog 的时候，GPT 发了 6.3 Astra，打开微信推的是中文区三大顶刊的眩晕瘫坐。Astra 已经能够用 Blender 精细渲染出流浪地球行星发动机、星球大战舰队等规模极大的场景，且兼顾到每个细节的精确运动。但是细看特别是非刚体的材质结构，还是有很大的提升空间（当然不排除可能下一代基模就完善了）。按目前表现来看，Code2Video 这一范式无疑是最能发挥 LLM 和 Diffusion 优点的。
+
+---
+
 之前的blog中提到过[视频生成的推理能力是不是应该交给 LLM 来做](video-world-models-llm.html)，而[前沿视频模型在受控物理评测里的真实得分](world-models-physics.html)也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。
 
 而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给 Diffusion 做写实渲染，给出的是一种 Factorized Generation 的思路。
