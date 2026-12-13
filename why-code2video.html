@@ -93,39 +93,39 @@
       <tr>
       <th style="text-align: left;">模型 / 工序</th>
       <th style="text-align: left;">核心规模</th>
-      <th style="text-align: left;">披露的算力 / 数据量级</th>
+      <th style="text-align: left;">披露 / 测算的算力与数据量级</th>
       <th style="text-align: left;">备注</th>
       </tr>
       </thead>
       <tbody>
       <tr>
-      <td style="text-align: left;"><strong>Movie Gen</strong>（Meta, 2024）</td>
+      <td style="text-align: left;"><strong>NVIDIA Cosmos</strong>（2025）</td>
+      <td style="text-align: left;">Physical AI 世界基座</td>
+      <td style="text-align: left;"><strong>10,000 张 H100 × 3 个月</strong>（约 <strong>2,160 万 H100 GPU·h</strong>）</td>
+      <td style="text-align: left;">2,000 万小时原片 / 9,000 万亿 token，云算力折算约 <strong><span class="tex2jax_ignore">$</span>40M–<span class="tex2jax_ignore">$</span>65M</strong>；仅 Hopper 清洗就需 40 天</td>
+      </tr>
+      <tr>
+      <td style="text-align: left;"><strong>OpenAI Sora</strong>（2024，行业测算）</td>
+      <td style="text-align: left;">旗舰闭源视频 DiT</td>
+      <td style="text-align: left;"><strong>4,200–10,500 张 H100 × 1 个月</strong>（约 <strong>300 万–750 万 H100 GPU·h</strong>）</td>
+      <td style="text-align: left;">Factorial Funds 测算，单次 Final Run 达 <strong><span class="tex2jax_ignore">$</span>6M–<span class="tex2jax_ignore">$</span>20M+</strong> 量级，不含前期迭代</td>
+      </tr>
+      <tr>
+      <td style="text-align: left;"><strong>Meta Movie Gen</strong>（2024）</td>
       <td style="text-align: left;">30B Transformer</td>
-      <td style="text-align: left;">最高 <strong>6,144 张 H100</strong> 并行</td>
+      <td style="text-align: left;">最高 <strong>6,144 张 H100</strong> 并行（Epoch AI 估算约 \(1.6 \times 10^{24}\) FLOP）</td>
       <td style="text-align: left;">73K 视频 token 上下文，含音视频联合训练</td>
       </tr>
       <tr>
-      <td style="text-align: left;"><strong>Seaweed-7B</strong>（ByteDance, 2025）</td>
-      <td style="text-align: left;">7B DiT</td>
-      <td style="text-align: left;"><strong>665,000 H100 GPU·h</strong></td>
-      <td style="text-align: left;">高性价比从零训练，折算云算力约 <span class="tex2jax_ignore">$</span>1.3M– <span class="tex2jax_ignore">$</span>2.0M</td>
-      </tr>
-      <tr>
-      <td style="text-align: left;"><strong>Open-Sora 2.0</strong>（2025）</td>
-      <td style="text-align: left;">11B 开源基座</td>
-      <td style="text-align: left;">训练成本 <strong><span class="tex2jax_ignore">$</span>200,000+</strong></td>
-      <td style="text-align: left;">7,000 万低清池筛出 500 万精选高分数据</td>
-      </tr>
-      <tr>
       <td style="text-align: left;"><strong>HunyuanVideo 1.5</strong>（Tencent, 2025）</td>
-      <td style="text-align: left;">大规模开源 DiT</td>
+      <td style="text-align: left;">大规模开源 DiT 数据漏斗</td>
       <td style="text-align: left;"><strong>1,000 万小时</strong>原片 → <strong>8 亿 clip</strong></td>
-      <td style="text-align: left;">全量数据清洗若用 VLM 就需约 <strong>135+ 万 A800·h</strong></td>
+      <td style="text-align: left;">仅前置 VLM 数据清洗就需约 <strong>135 万+ A800·h</strong>，未计入主干预训练与后训练</td>
       </tr>
       </tbody>
       </table>
             </div>
-      <p>在上一篇<a href="vlm-data-cleaning.html">洗数据笔记</a>里，喂饱基座的数据漏斗已经是 1M 卡时+量级。对于学界和中小团队而言，从零 Scale 一个懂经典力学的视频基座来攻克物理一致性，在算力与反事实数据获取上几乎没有操作空间。</p>
+      <p>更关键的是，公开披露的往往只是最后一次跑通的 Final Run，远未计入前期数倍的架构消融、数据配比试错与人工偏好 DPO / RLHF；在上一篇<a href="vlm-data-cleaning.html">洗数据笔记</a>里，光喂饱基座的数据漏斗就已经是百万卡时量级。更现实的是收益递减——即便砸下千万美元级算力，旗舰视频基座在自由落体、碰撞、拓扑绕绳等受控物理评测里依然频频失真。对于学界和中小团队而言，从零 Scale 视频基座来硬填物理长尾，在算力与反事实数据获取上几乎没有操作空间。</p>
       <figure class="article-figure">
               <img src="assets/blog/why-code2video/fig2-compute-and-testtime.png" alt="离线训练/清洗门槛与推理期算力缩放的同口径对比">
               <figcaption>图 2｜离线训练/清洗门槛与推理期算力缩放的同口径对比</figcaption>
@@ -178,9 +178,8 @@
       <li><a href="https://arxiv.org/abs/2501.01423" target="_blank" rel="noreferrer">Yao &amp; Wang, <em>Reconstruction vs. Generation: Taming Optimization Dilemma in Latent Diffusion Models (VA-VAE)</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2512.05394" target="_blank" rel="noreferrer">Liu et al., <em>Delving into Latent Spectral Biasing of Video VAEs for Superior Diffusability (SSVAE)</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2410.06940" target="_blank" rel="noreferrer">Yu et al., <em>Representation Alignment for Generation (REPA)</em>, 2024</a></li>
+      <li><a href="https://arxiv.org/abs/2501.03575" target="_blank" rel="noreferrer">Agarwal et al. (NVIDIA), <em>Cosmos World Foundation Model Platform for Physical AI</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2410.13720" target="_blank" rel="noreferrer">Polyak et al., <em>Movie Gen: A Cast of Media Foundation Models</em>, 2024</a></li>
-      <li><a href="https://arxiv.org/abs/2504.08685" target="_blank" rel="noreferrer">Seaweed Team, <em>Seaweed-7B: Cost-Effective Training of Video Generation Foundation Model</em>, 2025</a></li>
-      <li><a href="https://arxiv.org/abs/2503.09642" target="_blank" rel="noreferrer">Peng et al., <em>Open-Sora 2.0: Training a Commercial-Level Video Generation Model in <span class="tex2jax_ignore">$</span>200k</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2503.20314" target="_blank" rel="noreferrer">Wan Team, <em>Wan: Open and Advanced Large-Scale Video Generative Models</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2511.18870" target="_blank" rel="noreferrer">HunyuanVideo Team, <em>HunyuanVideo 1.5 Technical Report</em>, 2025</a></li>
       <li><a href="https://github.com/code-video-model/CodeVideoModel" target="_blank" rel="noreferrer">Liang et al., <em>Code Video Model</em>, Microsoft Research, 2026</a></li>
@@ -241,39 +240,39 @@
       <tr>
       <th style="text-align: left;">Model / stage</th>
       <th style="text-align: left;">Scale</th>
-      <th style="text-align: left;">Disclosed compute / data</th>
+      <th style="text-align: left;">Disclosed / estimated compute &amp; data</th>
       <th style="text-align: left;">Note</th>
       </tr>
       </thead>
       <tbody>
       <tr>
-      <td style="text-align: left;"><strong>Movie Gen</strong> (Meta, 2024)</td>
+      <td style="text-align: left;"><strong>NVIDIA Cosmos</strong> (2025)</td>
+      <td style="text-align: left;">Physical AI World Foundation Model</td>
+      <td style="text-align: left;"><strong>10,000 H100s × 3 months</strong> (~<strong>21.6M H100 GPU·h</strong>)</td>
+      <td style="text-align: left;">20M hours of raw video / 9,000T tokens (~<strong><span class="tex2jax_ignore">$</span>40M–<span class="tex2jax_ignore">$</span>65M</strong> cloud compute); Hopper curation alone takes 40 days</td>
+      </tr>
+      <tr>
+      <td style="text-align: left;"><strong>OpenAI Sora</strong> (2024, industry est.)</td>
+      <td style="text-align: left;">Frontier closed video DiT</td>
+      <td style="text-align: left;"><strong>4,200–10,500 H100s × 1 month</strong> (~<strong>3M–7.5M H100 GPU·h</strong>)</td>
+      <td style="text-align: left;">Factorial Funds estimate; single final run at <strong><span class="tex2jax_ignore">$</span>6M–<span class="tex2jax_ignore">$</span>20M+</strong>, excluding prior iterations</td>
+      </tr>
+      <tr>
+      <td style="text-align: left;"><strong>Meta Movie Gen</strong> (2024)</td>
       <td style="text-align: left;">30B Transformer</td>
-      <td style="text-align: left;">Up to <strong>6,144 H100s</strong> in parallel</td>
+      <td style="text-align: left;">Up to <strong>6,144 H100s</strong> in parallel (Epoch AI est. ~\(1.6 \times 10^{24}\) FLOP)</td>
       <td style="text-align: left;">73K video-token context, joint audio-video training</td>
       </tr>
       <tr>
-      <td style="text-align: left;"><strong>Seaweed-7B</strong> (ByteDance, 2025)</td>
-      <td style="text-align: left;">7B DiT</td>
-      <td style="text-align: left;"><strong>665,000 H100 GPU·h</strong></td>
-      <td style="text-align: left;">Cost-efficient from-scratch training, about <span class="tex2jax_ignore">$</span>1.3M–<span class="tex2jax_ignore">$</span>2.0M of cloud compute</td>
-      </tr>
-      <tr>
-      <td style="text-align: left;"><strong>Open-Sora 2.0</strong> (2025)</td>
-      <td style="text-align: left;">11B open-source base</td>
-      <td style="text-align: left;"><strong><span class="tex2jax_ignore">$</span>200,000+</strong> to train</td>
-      <td style="text-align: left;">70M low-resolution pool filtered to 5M high-quality clips</td>
-      </tr>
-      <tr>
       <td style="text-align: left;"><strong>HunyuanVideo 1.5</strong> (Tencent, 2025)</td>
-      <td style="text-align: left;">Large open-source DiT</td>
+      <td style="text-align: left;">Large open DiT data funnel</td>
       <td style="text-align: left;"><strong>10M hours</strong> of raw video → <strong>800M clips</strong></td>
-      <td style="text-align: left;">Running a VLM over all of it (6 GPU-seconds each) would take about <strong>1.35M+ A800·h</strong></td>
+      <td style="text-align: left;">Upstream VLM filtering alone takes ~<strong>1.35M+ A800·h</strong>, before backbone pretraining and post-training</td>
       </tr>
       </tbody>
       </table>
             </div>
-      <p>As the <a href="vlm-data-cleaning.html">data-cleaning post</a> showed, just feeding the data funnel for such a base model is already at the 1M+ GPU-hour scale. For academia and small teams, scaling a video foundation model from scratch to fix physical consistency leaves almost no room to operate, in compute or in counterfactual data.</p>
+      <p>Crucially, disclosed figures usually cover only the final successful run, leaving out multiples of prior architecture ablations, data-mix experiments, and post-training DPO / RLHF; as the <a href="vlm-data-cleaning.html">data-cleaning post</a> showed, just feeding the data funnel is already at the million-GPU-hour scale. Worse still is diminishing returns: even after tens of millions of dollars in compute, frontier video models still fail routinely on controlled free-fall, collision, and rope-topology benchmarks. For academia and small teams, brute-forcing the physical long tail by scaling a video base model from scratch leaves almost no room to operate.</p>
       <figure class="article-figure">
               <img src="assets/blog/why-code2video/fig2-compute-and-testtime.png" alt="Offline training and curation cost versus test-time scaling, compared per regime">
               <figcaption>Figure 2. Offline training and curation cost versus test-time scaling, compared per regime</figcaption>
@@ -326,9 +325,8 @@
       <li><a href="https://arxiv.org/abs/2501.01423" target="_blank" rel="noreferrer">Yao &amp; Wang, <em>Reconstruction vs. Generation: Taming Optimization Dilemma in Latent Diffusion Models (VA-VAE)</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2512.05394" target="_blank" rel="noreferrer">Liu et al., <em>Delving into Latent Spectral Biasing of Video VAEs for Superior Diffusability (SSVAE)</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2410.06940" target="_blank" rel="noreferrer">Yu et al., <em>Representation Alignment for Generation (REPA)</em>, 2024</a></li>
+      <li><a href="https://arxiv.org/abs/2501.03575" target="_blank" rel="noreferrer">Agarwal et al. (NVIDIA), <em>Cosmos World Foundation Model Platform for Physical AI</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2410.13720" target="_blank" rel="noreferrer">Polyak et al., <em>Movie Gen: A Cast of Media Foundation Models</em>, 2024</a></li>
-      <li><a href="https://arxiv.org/abs/2504.08685" target="_blank" rel="noreferrer">Seaweed Team, <em>Seaweed-7B: Cost-Effective Training of Video Generation Foundation Model</em>, 2025</a></li>
-      <li><a href="https://arxiv.org/abs/2503.09642" target="_blank" rel="noreferrer">Peng et al., <em>Open-Sora 2.0: Training a Commercial-Level Video Generation Model in <span class="tex2jax_ignore">$</span>200k</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2503.20314" target="_blank" rel="noreferrer">Wan Team, <em>Wan: Open and Advanced Large-Scale Video Generative Models</em>, 2025</a></li>
       <li><a href="https://arxiv.org/abs/2511.18870" target="_blank" rel="noreferrer">HunyuanVideo Team, <em>HunyuanVideo 1.5 Technical Report</em>, 2025</a></li>
       <li><a href="https://github.com/code-video-model/CodeVideoModel" target="_blank" rel="noreferrer">Liang et al., <em>Code Video Model</em>, Microsoft Research, 2026</a></li>

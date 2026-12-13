@@ -60,14 +60,14 @@ $$
 
 既然损失函数和潜空间都有天然偏置，工业界的解法很直接：用数据和算力硬填分布覆盖面，叠加大规模人工偏好 DPO / RLHF。但翻看一些公开的技术报告，就能看清这条路的准入门槛：
 
-| 模型 / 工序 | 核心规模 | 披露的算力 / 数据量级 | 备注 |
+| 模型 / 工序 | 核心规模 | 披露 / 测算的算力与数据量级 | 备注 |
 | :--- | :--- | :--- | :--- |
-| **Movie Gen**（Meta, 2024） | 30B Transformer | 最高 **6,144 张 H100** 并行 | 73K 视频 token 上下文，含音视频联合训练 |
-| **Seaweed-7B**（ByteDance, 2025） | 7B DiT | **665,000 H100 GPU·h** | 高性价比从零训练，折算云算力约 \$1.3M– \$2.0M |
-| **Open-Sora 2.0**（2025） | 11B 开源基座 | 训练成本 **\$200,000+** | 7,000 万低清池筛出 500 万精选高分数据 |
-| **HunyuanVideo 1.5**（Tencent, 2025） | 大规模开源 DiT | **1,000 万小时**原片 → **8 亿 clip** | 全量数据清洗若用 VLM 就需约 **135+ 万 A800·h** |
+| **NVIDIA Cosmos**（2025） | Physical AI 世界基座 | **10,000 张 H100 × 3 个月**（约 **2,160 万 H100 GPU·h**） | 2,000 万小时原片 / 9,000 万亿 token，云算力折算约 **\$40M–\$65M**；仅 Hopper 清洗就需 40 天 |
+| **OpenAI Sora**（2024，行业测算） | 旗舰闭源视频 DiT | **4,200–10,500 张 H100 × 1 个月**（约 **300 万–750 万 H100 GPU·h**） | Factorial Funds 测算，单次 Final Run 达 **\$6M–\$20M+** 量级，不含前期迭代 |
+| **Meta Movie Gen**（2024） | 30B Transformer | 最高 **6,144 张 H100** 并行（Epoch AI 估算约 $1.6 \times 10^{24}$ FLOP） | 73K 视频 token 上下文，含音视频联合训练 |
+| **HunyuanVideo 1.5**（Tencent, 2025） | 大规模开源 DiT 数据漏斗 | **1,000 万小时**原片 → **8 亿 clip** | 仅前置 VLM 数据清洗就需约 **135 万+ A800·h**，未计入主干预训练与后训练 |
 
-在上一篇[洗数据笔记](vlm-data-cleaning.html)里，喂饱基座的数据漏斗已经是 1M 卡时+量级。对于学界和中小团队而言，从零 Scale 一个懂经典力学的视频基座来攻克物理一致性，在算力与反事实数据获取上几乎没有操作空间。
+更关键的是，公开披露的往往只是最后一次跑通的 Final Run，远未计入前期数倍的架构消融、数据配比试错与人工偏好 DPO / RLHF；在上一篇[洗数据笔记](vlm-data-cleaning.html)里，光喂饱基座的数据漏斗就已经是百万卡时量级。更现实的是收益递减——即便砸下千万美元级算力，旗舰视频基座在自由落体、碰撞、拓扑绕绳等受控物理评测里依然频频失真。对于学界和中小团队而言，从零 Scale 视频基座来硬填物理长尾，在算力与反事实数据获取上几乎没有操作空间。
 
 ![离线训练/清洗门槛与推理期算力缩放的同口径对比](assets/blog/why-code2video/fig2-compute-and-testtime.png)
 
@@ -141,9 +141,8 @@ Proxy 极其重要，但把 Proxy 做对并不等于最终视频就万无一失�
 - [Yao & Wang, *Reconstruction vs. Generation: Taming Optimization Dilemma in Latent Diffusion Models (VA-VAE)*, 2025](https://arxiv.org/abs/2501.01423)
 - [Liu et al., *Delving into Latent Spectral Biasing of Video VAEs for Superior Diffusability (SSVAE)*, 2025](https://arxiv.org/abs/2512.05394)
 - [Yu et al., *Representation Alignment for Generation (REPA)*, 2024](https://arxiv.org/abs/2410.06940)
+- [Agarwal et al. (NVIDIA), *Cosmos World Foundation Model Platform for Physical AI*, 2025](https://arxiv.org/abs/2501.03575)
 - [Polyak et al., *Movie Gen: A Cast of Media Foundation Models*, 2024](https://arxiv.org/abs/2410.13720)
-- [Seaweed Team, *Seaweed-7B: Cost-Effective Training of Video Generation Foundation Model*, 2025](https://arxiv.org/abs/2504.08685)
-- [Peng et al., *Open-Sora 2.0: Training a Commercial-Level Video Generation Model in \$200k*, 2025](https://arxiv.org/abs/2503.09642)
 - [Wan Team, *Wan: Open and Advanced Large-Scale Video Generative Models*, 2025](https://arxiv.org/abs/2503.20314)
 - [HunyuanVideo Team, *HunyuanVideo 1.5 Technical Report*, 2025](https://arxiv.org/abs/2511.18870)
 - [Liang et al., *Code Video Model*, Microsoft Research, 2026](https://github.com/code-video-model/CodeVideoModel)
