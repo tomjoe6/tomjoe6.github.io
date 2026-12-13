@@ -143,7 +143,7 @@
       <li>拓扑与守恒量：绳索绕柱累积角度 \(\Delta\theta \ge 2\pi\)、联通器各容器液面体积守恒。</li>
       </ul>
       <p>一旦出错，校验器返回的不是模糊文本，而是带帧号、ID、侵入深度的精确诊断（例如 <code>f=120: blue4 penetrates blue5 by 0.18m</code>）。<strong>VideoRSI</strong> 正是靠这种可执行 4D 状态校验替代 2D VLM 裁判，用 RFT 把 27B 开源代码导演模型迭代到了接近闭源旗舰的水平。</p>
-      <p>正好接上了在<a href="video-world-models-llm.html">一篇关于 LLM 与世界模型的笔记</a>：<strong>纯语言规划无法直接承担连续物理预测，自然语言里没有连续坐标、接触方程和环境反馈；但当 LLM 退一步去写可执行代码、调用物理引擎并接收精确的状态报错时，语言模型的高层分解能力才真正接通了连续物理世界。</strong></p>
+      <p>这也正好接上了之前那篇<a href="video-world-models-llm.html">关于 LLM 与世界模型的笔记</a>：<strong>自然语言本身非常擅长长程抽象状态推演，它缺的是把抽象状态落地到优秀视觉效果的接口；当 LLM 改为编写可执行代码、交由物理引擎步进并接收精确的 4D 报错时，长时程抽象规划才算连接物理世界。</strong></p>
       <h3>2. 成本</h3>
       <p>而关于 X、xhs 等社区上「代码错了就改，不用让 Diffusion 重新抽卡浪费 token」的论断，其实目前的 C2V 还有较大的成本问题。</p>
       <p>一次单视角的复杂物理场景 Agent 迭代往往消耗几 M 到几十 M Token、几十分钟。<strong>Coda-DaVinci</strong> 测过把后端从轻量 Three.js 换成更复杂的 Blender，虽然复杂几何精度更高，但单次迭代的 Agent Token 开销和耗时几乎翻倍。如果只是生成一段「海浪拍打沙滩」的氛围镜头，纯 Diffusion 不到一美元抽一次卡就够了。</p>
@@ -162,7 +162,7 @@
       </ol>
       <h2>结语</h2>
       <p>回到最初的问题：我们为什么需要 Code2Video？</p>
-      <p>诚然，这条路线也有自己的硬骨头：在 I2V 任务里，仅凭单张 2D 首帧还原精确的 3D 尺度与相机内参（逆向图形学）本身就是难题；而从 The Bitter Lesson 的视角看，如果未来端到端模型靠更大规模的仿真交互数据或隐空间动力学目标（如 JEPA 类方法）补齐了物理短板，推理期的手工代码脚手架未必是终局。即便如此，Code2Video 仍有两层长期价值——短期是低算力下把精确物理因果与高质量渲染解耦开来的工程接口，中长期则是零幻觉的 4D 校验器与反事实合成数据引擎，能反过来为端到端基座提供它自己难以采样的物理数据。</p>
+      <p>诚然，从 The Bitter Lesson 的视角看，谁也无法预测如果未来端到端模型靠更大规模的数据或隐空间动力学目标（如 JEPA 类方法）补齐了物理短板，WM 会如何发展。但是，Code2Video 仍有确定性的价值——短期是低算力下把精确物理因果与高质量渲染解耦开的接口，中长期则是零幻觉的校验器与反事实合成数据引擎，能反过来为端到端基座提供物理数据。</p>
       <p>在当前 Flow Matching 目标函数天然偏重外观、VAE 潜空间非等变且难以监督的现实约束下，让 LLM 退回到最擅长的符号规划与编程角色，把高频纹理交回给视频扩散模型，低熵结构靠代码闭环、高熵外观靠扩散渲染的混合范式，很可能会在一段时间内成为通往可控物理世界模型最具性价比的桥梁。</p>
       <h2>参考资料</h2>
       <ul class="paper-list">
@@ -289,7 +289,7 @@
       <li>Topology and conserved quantities: cumulative wrap angle of the rope around the post \(\Delta\theta \ge 2\pi\), volume conservation across connected vessels.</li>
       </ul>
       <p>When something is wrong, the checker returns not vague text but an exact diagnosis with frame number, object ID, and penetration depth (e.g. <code>f=120: blue4 penetrates blue5 by 0.18m</code>). <strong>VideoRSI</strong> uses exactly this executable 4D state check in place of a 2D VLM judge, and with RFT brings a 27B open-source code director close to closed-source flagships.</p>
-      <p>This connects back to <a href="video-world-models-llm.html">an earlier note on LLMs and world models</a>: <strong>pure language planning cannot carry continuous physical prediction, because natural language has no continuous coordinates, contact equations, or environment feedback; but once the LLM steps back to write executable code, call a physics engine, and receive exact state errors, its high-level decomposition ability finally connects to the continuous physical world.</strong></p>
+      <p>This connects directly to <a href="video-world-models-llm.html">an earlier note on LLMs and world models</a>: <strong>natural language itself excels at long-horizon abstract state reasoning; what it lacks is an interface that grounds those abstract states into strong visual execution. When the LLM writes executable code, lets a physics engine step it forward, and receives exact 4D error feedback, long-horizon abstract planning finally connects to the physical world.</strong></p>
       <h3>2. Cost</h3>
       <p>The claim on X, Xiaohongshu and similar communities that "if the code is wrong, just fix it, no need to burn tokens re-rolling the diffusion model" ignores that C2V still has a sizable cost problem.</p>
       <p>One agent iteration on a complex single-view physics scene often burns a few to tens of millions of tokens and tens of minutes. <strong>Coda-DaVinci</strong> measured switching the backend from lightweight Three.js to the more complex Blender: geometric accuracy improves, but tokens and time per iteration roughly double. For a mood shot like "waves hitting the beach", one dollar per roll of pure diffusion is plenty.</p>
@@ -308,7 +308,7 @@
       </ol>
       <h2>Conclusion</h2>
       <p>Back to the original question: why do we need Code2Video?</p>
-      <p>This path has its own hard problems: in I2V, recovering accurate 3D scale and camera intrinsics from a single 2D first frame (inverse graphics) is nontrivial; and from the perspective of The Bitter Lesson, if future end-to-end models close the physics gap via massive simulator interaction data or latent-dynamics objectives (such as JEPA-style training), inference-time code scaffolding may not be the final form. Even then, Code2Video holds two lasting roles: in the near term, a practical low-compute interface decoupling exact 4D causality from photorealistic rendering; in the medium to long term, a hallucination-free 4D verifier and counterfactual synthetic data engine that feeds physical trajectories back into end-to-end foundation models.</p>
+      <p>Admittedly, from the perspective of The Bitter Lesson, no one can predict how world models will evolve if future end-to-end models close the physics gap through much larger datasets or latent-dynamics objectives (such as JEPA-style methods). Still, Code2Video has clear, concrete value: in the near term, it decouples exact physical causality from high-quality rendering under limited compute; in the medium to long term, it serves as a hallucination-free verifier and counterfactual synthetic data engine that feeds physical data back into end-to-end foundation models.</p>
       <p>Under the current reality—where the Flow Matching objective favors appearance and the VAE latent is non-equivariant and hard to supervise—letting the LLM step back into symbolic planning and programming while handing high-frequency texture back to the video diffusion model may well be the most cost-effective bridge to controllable physical world models for a while.</p>
       <h2>References</h2>
       <ul class="paper-list">
