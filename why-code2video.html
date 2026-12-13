@@ -45,7 +45,7 @@
       <a class="back-link" href="blog.html">← 返回博客</a>
       <div class="article-meta">2026-12-06 · 机器学习 · 视频生成 · Code2Video</div>
       <h1>我们为什么要研究 Code2Video</h1>
-      <p>写完这篇 blog 的时候，GPT 发了 6.3 Astra，打开微信推的是中文区三大顶刊的眩晕瘫坐。Astra 已经能够用 Blender 精细渲染出流浪地球行星发动机、星球大战舰队等规模极大的场景，且兼顾到每个细节的精确运动。但是细看特别是非刚体的材质结构，还是有很大的提升空间（当然不排除可能下一代基模就完善了）。按目前表现来看，Code2Video 这一范式无疑是最能发挥 LLM 和 Diffusion 优点的。</p>
+      <p>写完这篇 blog 的时候，GPT 发了 6.3 Astra，打开微信推的是中文区三大顶刊的眩晕瘫坐。Astra 已经能够用 Blender 精细渲染出流浪地球行星发动机、星球大战舰队等规模极大的场景，且兼顾到每个细节的精确运动。但是细看长视频特别是非刚体的材质结构，还是有很浓重的渲染味；而那些较为精细的短视频，则一股Image味（当然不排除可能下一代基模就完善了）。按目前表现来看，Code2Video 这一范式无疑是最能发挥 LLM 和 Diffusion 优点的。</p>
       <hr class="intro-divider">
       <p>之前的blog中提到过<a href="video-world-models-llm.html">视频生成的推理能力是不是应该交给 LLM 来做</a>，而<a href="world-models-physics.html">前沿视频模型在受控物理评测里的真实得分</a>也并非理想（Seedance 2.5 综合 57.76/100，自由落体在 100% 画面连贯的前提下物理得分仅 26.61）。</p>
       <p>而 Code2Video，或者说 Proxy2Video，就是让 LLM 编写可执行代码生成结构化 Proxy，再交给 Diffusion 做写实渲染，给出的是一种 Factorized Generation 的思路。</p>
@@ -193,7 +193,7 @@
       <a class="back-link" href="blog.html">← Back to blog</a>
       <div class="article-meta">2026-12-06 · Machine Learning · Video Generation · Code2Video</div>
       <h1>Why Study Code2Video</h1>
-      <p>Just as I finished writing this post, GPT-6.3 Astra dropped, and my WeChat feed was immediately flooded with breathless, sensationalist headlines from Chinese AI tech media. Astra can already drive Blender to render massive scenes—like <em>The Wandering Earth</em> planetary engines or <em>Star Wars</em> fleets—with precise motion down to fine details. Look closely, though, especially at non-rigid materials and textures, and there is still plenty of room to improve (though the next base model might close some of that gap). Based on what we see today, Code2Video is clearly the paradigm that best plays to the strengths of both LLMs and diffusion models.</p>
+      <p>Just as I finished writing this post, GPT-6.3 Astra dropped, and my WeChat feed was immediately flooded with breathless, sensationalist headlines from Chinese AI tech media. Astra can already drive Blender to render massive scenes—like <em>The Wandering Earth</em> planetary engines or <em>Star Wars</em> fleets—with precise motion down to fine details. Look closely at the longer clips, though—especially non-rigid materials and structures—and they still carry a heavy CG-render feel, while the more finely detailed short clips feel noticeably like animated still images (though the next base model might close some of that gap). Based on what we see today, Code2Video is clearly the paradigm that best plays to the strengths of both LLMs and diffusion models.</p>
       <hr class="intro-divider">
       <p>An earlier post asked whether <a href="video-world-models-llm.html">video generation should delegate reasoning to LLMs</a>, and the <a href="world-models-physics.html">measured physics scores of frontier video models</a> turned out to be far from ideal (Seedance 2.5 scores 57.76/100 overall; on free fall, every video passes the temporal-consistency check, yet the physics score is only 26.61).</p>
       <p>Code2Video, or Proxy2Video, has an LLM write executable code that produces a structured proxy, then hands it to a diffusion model for photorealistic rendering. It is a Factorized Generation approach.</p>
